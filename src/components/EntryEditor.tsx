@@ -74,7 +74,12 @@ export function EntryEditor({ lang }: { lang: Lang }) {
       setError('')
       return setArmed('big')
     }
-    shop.value = existing ? editEntry(s, existing.id, op).shop : apply(s, op).shop
+    const result = existing ? editEntry(s, existing.id, op) : apply(s, op)
+    const meta = existing?.meta ?? { via: 'manual' as const }
+    shop.value = {
+      ...result.shop,
+      entries: result.shop.entries.map((e) => (e.id === result.entry.id ? { ...e, meta } : e)),
+    }
     showToast(`✓ ${t.saved}`)
     close()
   }

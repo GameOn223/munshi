@@ -76,6 +76,37 @@ async function agentTurn(text: string, alternatives: string[] = []): Promise<Age
   })
 }
 
+// Accuracy tracking: when did the entry being confirmed start, and was it changed?
+let utteranceStart = 0
+let pendingSince = 0
+let pendingCorrected = false
+
+const opKey = (p: typeof pending.value) => (p ? JSON.stringify({ ...p.op }) : '')
+
+/** Tag money entries saved this turn with how they were made. */
+function trackAccuracy(before: typeof pending.value, after: typeof pending.value, newIds: string[]) {
+  const now = Date.now()
+  if (!before && after) {
+    pendingSince = utteranceStart || now
+    pendingCorrected = false
+  } else if (before && after && opKey(before) !== opKey(after)) {
+    pendingCorrected = true
+  }
+  const savedFromPending = before && !after && newIds.length
+  if (savedFromPending) {
+    const meta = { via: 'voice' as const, ms: now - (pendingSince || now), firstTry: !pendingCorrected }
+    shop.value = {
+      ...shop.value,
+      entries: shop.value.entries.map((e) =>
+        newIds.includes(e.id) && e.kind !== 'stock' ? { ...e, meta } : e,
+      ),
+    }
+  } else if (before && !after) {
+    // Read back and refused: count it against first-time accuracy.
+    shop.value = { ...shop.value, cancels: [...(shop.value.cancels ?? []), now].slice(-200) }
+  }
+}
+
 /** Send what the owner said (or tapped, or typed) to Munshi. */
 export async function send(text: string, alternatives: string[] = []) {
   const l = lang.value
@@ -87,10 +118,16 @@ export async function send(text: string, alternatives: string[] = []) {
   screen.value = 'home'
   transcript.value = clean
   phase.value = 'thinking'
+  if (!pending.value) utteranceStart = utteranceStart || Date.now()
   try {
     const res = await agentTurn(clean, alternatives)
     if (!res) return
+    const before = pending.value
+    const known = new Set(shop.value.entries.map((e) => e.id))
     applyAll(res.mutations)
+    const newIds = shop.value.entries.filter((e) => !known.has(e.id)).map((e) => e.id)
+    trackAccuracy(before, res.pending, newIds)
+    utteranceStart = 0
     pending.value = res.pending
     reply.value = res.reply
     view.value = res.view
@@ -123,6 +160,7 @@ async function listenOnce(auto: boolean, retried = false): Promise<void> {
   if (!l || phase.value !== 'idle') return
   stopSpeaking()
   phase.value = 'listening'
+  if (!pending.value) utteranceStart = Date.now()
   transcript.value = ''
   const session = listen(l, {
     onInterim: (t) => (transcript.value = t),

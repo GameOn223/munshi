@@ -85,6 +85,8 @@ export function Dashboard({ lang }: { lang: Lang }) {
           <SalesChart points={series} lang={lang} />
         </section>
 
+        <Accuracy lang={lang} />
+
         <section class="card" aria-labelledby="d-promises">
           <h2 id="d-promises" class="card-title">
             {t.promises}
@@ -158,6 +160,55 @@ export function Dashboard({ lang }: { lang: Lang }) {
         </section>
       </div>
     </main>
+  )
+}
+
+/** The two targets from the pitch, measured live: right first time, and seconds per entry. */
+function Accuracy({ lang }: { lang: Lang }) {
+  const t = ui[lang]
+  const s = shop.value
+  const since = Date.now() - 7 * DAY
+  const recent = s.entries.filter((e) => e.at >= since && e.meta)
+  const voice = recent.filter((e) => e.meta!.via === 'voice')
+  const manual = recent.filter((e) => e.meta!.via === 'manual').length
+  const cancels = (s.cancels ?? []).filter((c) => c >= since).length
+  const attempts = voice.length + cancels
+  const firstTry = voice.filter((e) => e.meta!.firstTry).length
+  const pct = attempts ? Math.round((firstTry / attempts) * 100) : null
+  const times = voice.map((e) => e.meta!.ms ?? 0).filter((ms) => ms > 0)
+  const avg = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length / 100) / 10 : null
+
+  return (
+    <section class="card" aria-labelledby="d-acc">
+      <h2 id="d-acc" class="card-title">
+        {t.accuracy}
+      </h2>
+      {pct === null ? (
+        <p class="muted">{t.noData}</p>
+      ) : (
+        <div class="tiles">
+          <div class={`tile ${pct >= 95 ? 'good' : 'warn'}`}>
+            <span class="tile-value">{pct}%</span>
+            <span class="tile-label">{t.firstTry}</span>
+            <span class="tile-target">
+              {t.target} 95%
+            </span>
+          </div>
+          <div class={`tile ${avg !== null && avg <= 10 ? 'good' : 'warn'}`}>
+            <span class="tile-value">
+              {avg ?? '—'} {t.sec}
+            </span>
+            <span class="tile-label">{t.avgTime}</span>
+            <span class="tile-target">
+              {t.target} &lt;10 {t.sec}
+            </span>
+          </div>
+        </div>
+      )}
+      <p class="muted small">
+        {t.voiceVsManual}: {voice.length} / {manual}
+      </p>
+    </section>
   )
 }
 
