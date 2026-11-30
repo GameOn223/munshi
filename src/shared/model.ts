@@ -1,4 +1,4 @@
-import type { Lang, Unit } from '../shared/actions'
+import type { Lang, Unit } from './lang.js'
 
 export interface Customer {
   id: string

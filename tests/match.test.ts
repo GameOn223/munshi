@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { rank, resolve, soundKey, toLatin } from '../src/lib/match'
-import { seedShop } from '../src/lib/seed'
+import { rank, resolve, soundKey, toLatin } from '../src/shared/match'
+import { seedShop } from '../src/shared/seed'
 
 const { customers, items } = seedShop()
 

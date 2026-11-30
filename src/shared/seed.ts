@@ -1,4 +1,4 @@
-import type { Customer, Entry, Item, Shop } from './model'
+import type { Customer, Entry, Item, Shop } from './model.js'
 
 const customers: Customer[] = [
   { id: 'c_ramesh', name: 'Ramesh', native: { hi: 'रमेश', gu: 'રમેશ' }, gender: 'm', aliases: ['ramesh', 'rameshbhai'], balance: 400 },
