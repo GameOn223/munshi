@@ -52,7 +52,7 @@ export function apply(shop: Shop, op: Op, now = Date.now()): { shop: Shop; entry
   } else if (op.kind === 'expense') {
     entry.amount = op.amount
     entry.note = op.note
-  } else {
+  } else if (op.kind === 'stock') {
     const i = next.items.findIndex((it) => it.id === op.itemId)
     if (i < 0) throw new Error('Unknown item')
     const item = next.items[i]
