@@ -12,6 +12,9 @@ import {
   dailySeries,
   lowStock,
   periodSummary,
+  newCustomer,
+  newItem,
+  normalizePhone,
   summary,
   totalDue,
   undoLast,
@@ -73,7 +76,7 @@ export class Session {
   }
 }
 
-const INTERACTIVE = new Set<View['type']>(['confirm', 'options', 'amount', 'call'])
+const INTERACTIVE = new Set<View['type']>(['confirm', 'options', 'amount', 'call', 'whatsapp'])
 
 type Args = Record<string, unknown>
 type Result = Record<string, unknown>
@@ -166,6 +169,48 @@ export const OWNER_TOOLS: ToolDef[] = [
     ['customer'],
   ),
   tool(
+    'add_item',
+    'Add a new item the shop sells, e.g. "Maggi 14 rupaye packet, 50 packet hai". Use when update_stock or a sale names an item that does not exist yet.',
+    {
+      name: S('Item name in Latin script, e.g. Maggi'),
+      unit: { type: 'string', enum: ['kg', 'packet', 'litre', 'dozen', 'piece'] },
+      price: N('Rupees per unit, only if the owner said it'),
+      stock: N('Quantity in stock now, if said'),
+      name_hi: S('Item name in Devanagari'),
+      name_gu: S('Item name in Gujarati script'),
+      name_en: S('Plain English name, e.g. Instant noodles'),
+    },
+    ['name', 'unit'],
+  ),
+  tool(
+    'add_customer',
+    'Add a customer, optionally with their mobile number, e.g. "naya grahak Suresh, number 9876543210".',
+    { customer: customerArg, phone: S('10-digit mobile number if said') },
+    ['customer'],
+  ),
+  tool(
+    'update_customer',
+    "Save or change a customer's mobile number, e.g. \"Ramesh ka number 98765 43210\".",
+    { customer: customerArg, phone: S('Mobile number as spoken') },
+    ['customer', 'phone'],
+  ),
+  tool(
+    'set_shop_upi',
+    "Save the shop's UPI ID used in payment links, e.g. \"mera UPI sharmastore@okaxis hai\".",
+    { upi: S('UPI ID like name@bank') },
+    ['upi'],
+  ),
+  tool(
+    'send_whatsapp',
+    "Prepare a WhatsApp message to a customer that the owner sends with one tap. purpose reminder = polite note about dues with a UPI pay link; statement = their recent entries and balance. Write message yourself in the owner's language, warm and respectful, 1-2 short sentences, greeting the customer by name and naming the shop. Do not write any amount other than their exact balance; the balance and pay link are added automatically.",
+    {
+      customer: customerArg,
+      purpose: { type: 'string', enum: ['reminder', 'statement'] },
+      message: S('The greeting and request, without the pay link'),
+    },
+    ['customer', 'purpose', 'message'],
+  ),
+  tool(
     'teach_alias',
     'Remember another word the owner uses for an item or customer. "chawal ko tandul bhi bolta hoon" = alias tandul, item chawal. Use earlier turns to work out what "isko" refers to.',
     { alias: S('The new word'), item: itemArg, customer: customerArg },
@@ -226,6 +271,16 @@ export function runTool(s: Session, name: string, args: Args): Result {
         return remind(s, args)
       case 'teach_alias':
         return teachAlias(s, args)
+      case 'add_item':
+        return addItem(s, args)
+      case 'add_customer':
+        return addCustomer(s, args)
+      case 'update_customer':
+        return updateCustomer(s, args)
+      case 'set_shop_upi':
+        return setUpi(s, args)
+      case 'send_whatsapp':
+        return whatsapp(s, args)
       case 'log_promise':
         return logPromise(s, args)
       case 'end_call':
@@ -609,6 +664,123 @@ function teachAlias(s: Session, a: Args): Result {
   s.expectReply = true
   return { status: 'need_target', instruction: 'Ask which item or customer this word is for.' }
 }
+
+function addItem(s: Session, a: Args): Result {
+  const name = str(a.name)
+  if (!name) return { status: 'error', message: 'Which item?' }
+  const existing = resolve(name, s.shop.items)
+  if (existing.kind === 'match') {
+    return { status: 'exists', item: existing.entity.name, instruction: 'Item already exists; use update_stock instead.' }
+  }
+  const unit = (['kg', 'packet', 'litre', 'dozen', 'piece'] as const).find((u) => u === a.unit) ?? 'piece'
+  const price = pos(a.price)
+  if (price !== null && !amountHeard(price, s.userText)) return amountRejected(price)
+  const item = newItem({
+    name: properName(name),
+    unit,
+    price: price ?? 0,
+    stock: pos(a.stock) ?? 0,
+    native: { en: str(a.name_en) ?? properName(name), hi: str(a.name_hi) ?? undefined, gu: str(a.name_gu) ?? undefined } as Item['native'],
+    aliases: [name, str(a.name_hi), str(a.name_gu), str(a.name_en)].filter((x): x is string => Boolean(x)),
+  })
+  s.mutate({ type: 'add_item', item })
+  s.show({ type: 'item_added', itemId: item.id })
+  return {
+    status: 'added',
+    ...describeItem(item),
+    instruction: price === null ? 'Confirm it was added and ask the price per unit.' : 'Confirm it was added.',
+  }
+}
+
+function addCustomer(s: Session, a: Args): Result {
+  const raw = str(a.customer)
+  if (!raw) return { status: 'error', message: 'Which customer?' }
+  const r = resolve(raw, s.shop.customers)
+  if (r.kind === 'match') {
+    if (a.phone) return updateCustomer(s, { customer: r.entity.name, phone: a.phone })
+    return { status: 'exists', customer: r.entity.name }
+  }
+  const phone = typeof a.phone === 'string' ? normalizePhone(a.phone) : null
+  if (a.phone && !phone) return { status: 'bad_phone', instruction: 'Ask for a 10-digit mobile number.' }
+  const customer = { ...newCustomer(properName(raw)), phone: phone ?? undefined }
+  s.mutate({ type: 'add_customer', customer })
+  s.show({ type: 'customer', customerId: customer.id })
+  return { status: 'added', customer: customer.name, has_phone: Boolean(phone) }
+}
+
+function updateCustomer(s: Session, a: Args): Result {
+  const who = findCustomer(s, str(a.customer), false)
+  if ('result' in who) return who.result
+  if (!('customer' in who)) return { status: 'not_found' }
+  const phone = typeof a.phone === 'string' ? normalizePhone(a.phone) : null
+  if (!phone) {
+    s.expectReply = true
+    return { status: 'bad_phone', instruction: 'Ask them to say the 10-digit mobile number again.' }
+  }
+  s.mutate({ type: 'update_customer', customerId: who.customer.id, patch: { phone } })
+  s.show({ type: 'customer', customerId: who.customer.id })
+  return { status: 'saved', customer: who.customer.name, phone_last4: phone.slice(-4) }
+}
+
+function setUpi(s: Session, a: Args): Result {
+  const upi = typeof a.upi === 'string' ? a.upi.trim().toLowerCase().replace(/\s+/g, '') : ''
+  if (!/^[a-z0-9._-]{2,64}@[a-z][a-z0-9.-]{1,32}$/.test(upi)) {
+    s.expectReply = true
+    return { status: 'bad_upi', instruction: 'Ask for the UPI ID again, like name@okaxis.' }
+  }
+  s.mutate({ type: 'update_shop', patch: { upi } })
+  return { status: 'saved', upi }
+}
+
+function whatsapp(s: Session, a: Args): Result {
+  const who = findCustomer(s, str(a.customer), false)
+  if ('result' in who) return who.result
+  if (!('customer' in who)) return { status: 'not_found' }
+  const c = who.customer
+  const purpose = a.purpose === 'statement' ? 'statement' : 'reminder'
+  if (!c.phone) {
+    s.expectReply = true
+    return {
+      status: 'need_phone',
+      customer: c.name,
+      instruction: `Ask the owner for ${c.name}'s mobile number. When they say it, call update_customer and then send_whatsapp again.`,
+    }
+  }
+  if (purpose === 'reminder' && c.balance <= 0) return { status: 'no_dues', customer: c.name }
+  const message = typeof a.message === 'string' ? a.message.trim().slice(0, 400) : ''
+  if (!message) return { status: 'error', message: 'Write the message text.' }
+  // Any number in the model's text must be the real balance.
+  const numbers = (toLatin(message).replace(/,/g, '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number)
+  if (numbers.some((n) => n !== c.balance)) {
+    return {
+      status: 'amount_mismatch',
+      balance: c.balance,
+      instruction: 'Rewrite the message without any amount other than the exact balance.',
+    }
+  }
+  const lines = [message, '', `${BALANCE_LABEL[s.lang]}: ₹${fmtINR(c.balance)}`]
+  if (purpose === 'statement') {
+    const recent = s.shop.entries
+      .filter((e) => e.customerId === c.id && (e.kind === 'credit' || e.kind === 'payment'))
+      .slice(-5)
+    for (const e of recent) {
+      const day = new Date(e.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+      lines.splice(lines.length - 1, 0, `${day}  ${e.kind === 'credit' ? '+' : '-'}₹${fmtINR(e.amount)}`)
+    }
+  }
+  const text = lines.join('\n')
+  s.mutate({ type: 'reminded', customerId: c.id })
+  s.show({ type: 'whatsapp', customerId: c.id, text, amount: Math.max(0, c.balance) }, true)
+  return {
+    status: 'ready',
+    customer: c.name,
+    has_upi: Boolean(s.shop.upi),
+    instruction: 'Tell the owner in one short sentence that the message is ready and to tap the green button to send it on WhatsApp.',
+  }
+}
+
+const BALANCE_LABEL: Record<Lang, string> = { en: 'Balance due', hi: 'बाकी रकम', gu: 'બાકી રકમ' }
+const fmtINR = (n: number) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n)
 
 function logPromise(s: Session, a: Args): Result {
   const days = typeof a.days === 'number' ? Math.round(a.days) : Number.NaN

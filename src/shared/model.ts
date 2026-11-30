@@ -10,6 +10,9 @@ export interface Customer {
   balance: number
   remindersOff?: boolean
   promise?: { due: number; at: number }
+  /** 10-digit Indian mobile number, for WhatsApp reminders. */
+  phone?: string
+  remindedAt?: number
 }
 
 export interface Item {
@@ -41,6 +44,8 @@ export interface Entry {
   before: { balance?: number; stock?: number; flaggedLow?: boolean }
   /** Exactly what this entry changed, so it can be deleted or edited later. */
   delta?: { balance?: number; stock?: number }
+  /** How the entry was made, for the accuracy card. */
+  meta?: { via: 'voice' | 'manual'; ms?: number; firstTry?: boolean }
 }
 
 export interface Shop {
@@ -49,6 +54,10 @@ export interface Shop {
   customers: Customer[]
   items: Item[]
   entries: Entry[]
+  /** Shop's UPI ID, used in payment links sent to customers. */
+  upi?: string
+  /** Times a voice entry was read back and the owner said no. */
+  cancels?: number[]
 }
 
 export function uid(prefix = 'e') {

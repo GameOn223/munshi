@@ -141,6 +141,66 @@ describe('stock, queries and calls', () => {
   })
 })
 
+describe('shop setup and WhatsApp', () => {
+  const withPhone = () => {
+    const s = turn('Ramesh ka number 98765 43210')
+    runTool(s, 'update_customer', { customer: 'Ramesh', phone: '98765 43210' })
+    return s.shop
+  }
+
+  it('saves a spoken phone number and rejects a bad one', () => {
+    const s = turn('Ramesh ka number 98765 43210')
+    expect(runTool(s, 'update_customer', { customer: 'Ramesh', phone: '98765 43210' }).status).toBe('saved')
+    expect(s.shop.customers.find((c) => c.id === 'c_ramesh')!.phone).toBe('9876543210')
+    const t = turn('Ramesh ka number 12345')
+    expect(runTool(t, 'update_customer', { customer: 'Ramesh', phone: '12345' }).status).toBe('bad_phone')
+  })
+
+  it('asks for a number before preparing WhatsApp', () => {
+    const s = turn('Ramesh ko WhatsApp kar do')
+    const r = runTool(s, 'send_whatsapp', { customer: 'Ramesh', purpose: 'reminder', message: 'Namaste Ramesh ji' })
+    expect(r.status).toBe('need_phone')
+  })
+
+  it('prepares a reminder with the exact balance appended', () => {
+    const s = turn('Ramesh ko WhatsApp kar do', null, withPhone())
+    const r = runTool(s, 'send_whatsapp', {
+      customer: 'Ramesh',
+      purpose: 'reminder',
+      message: 'नमस्ते रमेश जी, शर्मा स्टोर से याद दिला रहे हैं।',
+    })
+    expect(r.status).toBe('ready')
+    expect(s.view).toMatchObject({ type: 'whatsapp', customerId: 'c_ramesh', amount: 400 })
+    expect((s.view as { text: string }).text).toContain('₹400')
+    expect(s.mutations.at(-1)).toEqual({ type: 'reminded', customerId: 'c_ramesh' })
+  })
+
+  it('refuses a message with the wrong amount', () => {
+    const s = turn('Ramesh ko WhatsApp kar do', null, withPhone())
+    const r = runTool(s, 'send_whatsapp', { customer: 'Ramesh', purpose: 'reminder', message: 'Aapke 4000 rupaye baaki hain' })
+    expect(r.status).toBe('amount_mismatch')
+  })
+
+  it('adds a new item with native names', () => {
+    const s = turn('Maggi 14 rupaye packet, 50 packet hai')
+    const r = runTool(s, 'add_item', { name: 'Maggi', unit: 'packet', price: 14, stock: 50, name_hi: 'मैगी', name_gu: 'મેગી' })
+    expect(r.status).toBe('added')
+    const item = s.shop.items.find((i) => i.name === 'Maggi')!
+    expect(item).toMatchObject({ unit: 'packet', price: 14, stock: 50 })
+    expect(item.native.hi).toBe('मैगी')
+    expect(runTool(turn('2 packet maggi becha', null, s.shop), 'record_sale', { item: 'मैगी', quantity: 2 }).status).toBe(
+      'awaiting_confirmation',
+    )
+  })
+
+  it('saves a valid UPI ID only', () => {
+    const s = turn('mera UPI sharmastore@okaxis hai')
+    expect(runTool(s, 'set_shop_upi', { upi: 'SharmaStore@okaxis' }).status).toBe('saved')
+    expect(s.shop.upi).toBe('sharmastore@okaxis')
+    expect(runTool(turn('upi'), 'set_shop_upi', { upi: 'not a upi' }).status).toBe('bad_upi')
+  })
+})
+
 describe('amountHeard', () => {
   it('accepts amounts explained by the spoken numbers', () => {
     expect(amountHeard(400, 'Ramesh ko 400')).toBe(true)

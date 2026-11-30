@@ -243,6 +243,36 @@ export type Mutation =
   | { type: 'undo' }
   | { type: 'alias'; target: 'item' | 'customer'; id: string; alias: string }
   | { type: 'promise'; customerId: string; due: number }
+  | { type: 'add_item'; item: Item }
+  | { type: 'add_customer'; customer: Customer }
+  | { type: 'update_customer'; customerId: string; patch: Partial<Pick<Customer, 'phone' | 'name' | 'remindersOff'>> }
+  | { type: 'update_item'; itemId: string; patch: Partial<Pick<Item, 'price' | 'lowAt' | 'unit'>> }
+  | { type: 'update_shop'; patch: Partial<Pick<Shop, 'upi' | 'name'>> }
+  | { type: 'reminded'; customerId: string }
+
+export function newItem(fields: Pick<Item, 'name' | 'unit' | 'price'> & Partial<Item>): Item {
+  const name = fields.name.trim().slice(0, 40)
+  const display = name.charAt(0).toUpperCase() + name.slice(1)
+  return {
+    id: uid('i'),
+    name: display,
+    native: { en: fields.native?.en || display, hi: fields.native?.hi || display, gu: fields.native?.gu || display },
+    aliases: [...new Set([display.toLowerCase(), ...(fields.aliases ?? []).map((a) => a.toLowerCase())])].slice(0, 10),
+    unit: fields.unit,
+    stock: Math.max(0, fields.stock ?? 0),
+    lowAt: Math.max(0, fields.lowAt ?? 2),
+    price: Math.max(0, fields.price),
+    icon: fields.icon || '📦',
+  }
+}
+
+/** Indian mobile number as 10 digits, or null. */
+export function normalizePhone(raw: string): string | null {
+  let d = raw.replace(/\D/g, '')
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2)
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1)
+  return /^[6-9]\d{9}$/.test(d) ? d : null
+}
 
 /** Replays one server-side change on a shop. Same code runs on both ends. */
 export function applyMutation(shop: Shop, m: Mutation, now = Date.now()): Shop {
@@ -262,6 +292,26 @@ export function applyMutation(shop: Shop, m: Mutation, now = Date.now()): Shop {
       return {
         ...shop,
         customers: shop.customers.map((c) => (c.id === m.customerId ? { ...c, promise: { due: m.due, at: now } } : c)),
+      }
+    case 'add_item':
+      return shop.items.some((i) => i.id === m.item.id) ? shop : { ...shop, items: [...shop.items, m.item] }
+    case 'add_customer':
+      return shop.customers.some((c) => c.id === m.customer.id)
+        ? shop
+        : { ...shop, customers: [...shop.customers, m.customer] }
+    case 'update_customer':
+      return {
+        ...shop,
+        customers: shop.customers.map((c) => (c.id === m.customerId ? { ...c, ...m.patch } : c)),
+      }
+    case 'update_item':
+      return { ...shop, items: shop.items.map((i) => (i.id === m.itemId ? { ...i, ...m.patch } : i)) }
+    case 'update_shop':
+      return { ...shop, ...m.patch }
+    case 'reminded':
+      return {
+        ...shop,
+        customers: shop.customers.map((c) => (c.id === m.customerId ? { ...c, remindedAt: now } : c)),
       }
   }
 }

@@ -30,6 +30,9 @@ export type View =
   | { type: 'customer'; customerId: string }
   | { type: 'stock'; itemIds: string[] }
   | { type: 'call'; customerId: string }
+  /** A WhatsApp message ready to send; the phone adds the UPI pay link. */
+  | { type: 'whatsapp'; customerId: string; text: string; amount: number }
+  | { type: 'item_added'; itemId: string }
 
 export interface Turn {
   role: 'user' | 'assistant'

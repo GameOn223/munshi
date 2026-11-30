@@ -10,6 +10,15 @@ import { phase, reply, shop } from '../lib/state'
 import { SalesChart } from './Chart'
 import { CheckIcon, PhoneIcon, SendIcon, XIcon } from './icons'
 import { Logo } from './Logo'
+import { payLink, whatsappLink } from '../lib/pay'
+
+function WhatsAppIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z" />
+    </svg>
+  )
+}
 
 const KIND_ICON: Record<string, string> = {
   credit: '📕',
@@ -106,6 +115,52 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
     case 'saved':
     case 'undone':
       return <EntryCard entry={view.entry} undone={view.type === 'undone'} lang={lang} said={said} />
+
+    case 'whatsapp': {
+      const c = customer(view.customerId)
+      if (!c?.phone) return said
+      const s = shop.value
+      const full = s.upi && view.amount > 0 ? `${view.text}\n${payLink(s.upi, s.name, view.amount, lang)}` : view.text
+      return (
+        <section class="card wa">
+          {said}
+          <div class="wa-to">
+            <span class="avatar">{customerName(c, lang).charAt(0)}</span>
+            <span class="row-name">
+              {customerName(c, lang)} <small class="muted">+91 ••••• {c.phone.slice(-5)}</small>
+            </span>
+          </div>
+          <p class="wa-bubble">{view.text}</p>
+          {!s.upi && view.amount > 0 && <p class="muted small">{t.upiMissing}</p>}
+          <a class="btn wa-btn" href={whatsappLink(c.phone, full)} target="_blank" rel="noopener noreferrer">
+            <WhatsAppIcon /> {t.sendWhatsApp}
+          </a>
+        </section>
+      )
+    }
+
+    case 'item_added': {
+      const it = item(view.itemId)
+      return (
+        <section class="card entry saved">
+          <div class="card-top">
+            <span class="kind-icon" aria-hidden="true">
+              {it?.icon ?? '📦'}
+            </span>
+            <span class="kind-label">{t.itemAdded}</span>
+          </div>
+          {it && (
+            <>
+              <div class="who">{itemName(it, lang)}</div>
+              <div class="sub">
+                {rs(it.price)} / {unitLabel(lang, it.unit)} · {fmt(it.stock)} {unitLabel(lang, it.unit)}
+              </div>
+            </>
+          )}
+          {said}
+        </section>
+      )
+    }
 
     case 'period': {
       const p = periodSummary(shop.value, view.days)
