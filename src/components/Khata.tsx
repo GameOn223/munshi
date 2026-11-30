@@ -1,0 +1,182 @@
+import { useState } from 'preact/hooks'
+import type { Lang } from '../shared/lang'
+import { whoOwes } from '../shared/ledger'
+import type { Entry, EntryKind } from '../shared/model'
+import { startOfDay } from '../shared/seed'
+import { send } from '../lib/controller'
+import { customerName, rs, spoken, ui } from '../lib/i18n'
+import { editor, resetDemo, shop } from '../lib/state'
+import { EntryRow, KIND_ICON, kindLabel } from './EntryRow'
+import { BoxIcon, ChartIcon, PhoneIcon, UsersIcon } from './icons'
+import { TopBar } from './Nav'
+import { ItemRows } from './ViewCard'
+
+type Tab = 'entries' | 'customers' | 'stock'
+const DAY = 86_400_000
+
+export function Khata({ lang }: { lang: Lang }) {
+  const t = ui[lang]
+  const [tab, setTab] = useState<Tab>('entries')
+  const [kind, setKind] = useState<EntryKind | 'all'>('all')
+  const [customerId, setCustomerId] = useState<string | null>(null)
+  const s = shop.value
+
+  const filtered = s.entries
+    .filter((e) => (kind === 'all' || e.kind === kind) && (!customerId || e.customerId === customerId))
+    .slice()
+    .reverse()
+  const groups = groupByDay(filtered)
+  const today = startOfDay(Date.now())
+  const dayLabel = (d: number) =>
+    d === today
+      ? t.todayWord
+      : d === today - DAY
+        ? t.yesterday
+        : new Intl.DateTimeFormat(`${lang}-IN`, { weekday: 'short', day: 'numeric', month: 'short' }).format(d)
+  const filterCustomer = s.customers.find((c) => c.id === customerId)
+
+  const toggleReminders = (id: string) => {
+    shop.value = {
+      ...s,
+      customers: s.customers.map((c) => (c.id === id ? { ...c, remindersOff: !c.remindersOff } : c)),
+    }
+  }
+
+  return (
+    <main class="page">
+      <TopBar lang={lang} />
+      <div class="page-body">
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'entries'} onClick={() => setTab('entries')}>
+            <ChartIcon size={22} /> {t.entries}
+          </button>
+          <button role="tab" aria-selected={tab === 'customers'} onClick={() => setTab('customers')}>
+            <UsersIcon size={22} /> {t.customers}
+          </button>
+          <button role="tab" aria-selected={tab === 'stock'} onClick={() => setTab('stock')}>
+            <BoxIcon size={22} /> {t.stock}
+          </button>
+        </div>
+
+        {tab === 'entries' && (
+          <>
+            <div class="chips filter">
+              <button class={`chip ${kind === 'all' ? 'on' : ''}`} onClick={() => setKind('all')}>
+                {t.all}
+              </button>
+              {(['credit', 'payment', 'sale', 'expense', 'stock'] as EntryKind[]).map((k) => (
+                <button key={k} class={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>
+                  {KIND_ICON[k]} {kindLabel(k, lang)}
+                </button>
+              ))}
+            </div>
+            {filterCustomer && (
+              <button class="chip on person-filter" onClick={() => setCustomerId(null)}>
+                {customerName(filterCustomer, lang)} · {rs(filterCustomer.balance)} ✕
+              </button>
+            )}
+            {groups.length ? (
+              groups.map(([day, entries]) => (
+                <section key={day} class="day-group">
+                  <h3 class="day-head">
+                    <span>{dayLabel(day)}</span>
+                    <span class="muted">{entries.length}</span>
+                  </h3>
+                  <ul class="entry-list card">
+                    {entries.map((e) => (
+                      <EntryRow key={e.id} entry={e} lang={lang} />
+                    ))}
+                  </ul>
+                </section>
+              ))
+            ) : (
+              <p class="muted empty">{t.none}</p>
+            )}
+            <button
+              class="btn ghost danger"
+              onClick={() => {
+                resetDemo()
+                setCustomerId(null)
+              }}
+            >
+              {t.reset}
+            </button>
+          </>
+        )}
+
+        {tab === 'customers' && (
+          <ul class="rows card">
+            {[...whoOwes(s), ...s.customers.filter((c) => c.balance <= 0)].map((c) => (
+              <li key={c.id} class="row tall">
+                <button
+                  class="row-link"
+                  onClick={() => {
+                    setCustomerId(c.id)
+                    setKind('all')
+                    setTab('entries')
+                  }}
+                >
+                  <span class="avatar">{customerName(c, lang).charAt(0)}</span>
+                  <span class="row-name">
+                    {customerName(c, lang)}
+                    {c.promise && (
+                      <small class="badge ok">
+                        {t.promised}{' '}
+                        {new Intl.DateTimeFormat(`${lang}-IN`, { day: 'numeric', month: 'short' }).format(c.promise.due)}
+                      </small>
+                    )}
+                  </span>
+                  <span class={`row-amt ${c.balance > 0 ? 'due' : ''}`}>{rs(c.balance)}</span>
+                </button>
+                <label class="switch" title={t.reminders}>
+                  <input
+                    type="checkbox"
+                    checked={!c.remindersOff}
+                    aria-label={`${t.reminders} ${c.name}`}
+                    onChange={() => toggleReminders(c.id)}
+                  />
+                  <span aria-hidden="true">🔔</span>
+                </label>
+                {c.balance > 0 && !c.remindersOff && (
+                  <button
+                    class="icon-btn call"
+                    aria-label={`${t.remind} ${c.name}`}
+                    onClick={() => void send(spoken.remind[lang](c.name))}
+                  >
+                    <PhoneIcon size={22} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {tab === 'stock' && (
+          <div class="card">
+            <ItemRows ids={s.items.map((i) => i.id)} lang={lang} />
+          </div>
+        )}
+      </div>
+
+      <button
+        class="fab"
+        aria-label={t.addEntry}
+        onClick={() => (editor.value = { kind: tab === 'stock' ? 'stock' : undefined })}
+      >
+        <span aria-hidden="true">+</span>
+        <span class="fab-label">{t.addEntry}</span>
+      </button>
+    </main>
+  )
+}
+
+function groupByDay(entries: Entry[]): [number, Entry[]][] {
+  const map = new Map<number, Entry[]>()
+  for (const e of entries) {
+    const d = startOfDay(e.at)
+    const list = map.get(d)
+    if (list) list.push(e)
+    else map.set(d, [e])
+  }
+  return [...map.entries()]
+}
