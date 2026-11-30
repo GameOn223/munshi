@@ -287,11 +287,20 @@ export function amountHeard(amount: number, text: string): boolean {
   return ok.has(amount)
 }
 
-const NEW_LABEL: Record<Lang, (n: string) => string> = {
-  en: (n) => `New customer ${n}`,
-  hi: (n) => `नया ग्राहक ${n}`,
-  gu: (n) => `નવો ગ્રાહક ${n}`,
+const NEW_CUSTOMER_WORD: Record<Lang, string> = {
+  en: 'New customer',
+  hi: 'नया ग्राहक',
+  gu: 'નવો ગ્રાહક',
+  mr: 'नवीन ग्राहक',
+  bn: 'নতুন গ্রাহক',
+  ta: 'புதிய வாடிக்கையாளர்',
+  te: 'కొత్త కస్టమర్',
+  kn: 'ಹೊಸ ಗ್ರಾಹಕ',
+  ml: 'പുതിയ ഉപഭോക്താവ്',
+  pa: 'ਨਵਾਂ ਗਾਹਕ',
+  or: 'ନୂଆ ଗ୍ରାହକ',
 }
+const NEW_LABEL = (lang: Lang) => (n: string) => `${NEW_CUSTOMER_WORD[lang]} ${n}`
 
 function properName(raw: string) {
   const latin = toLatin(raw).replace(/[^\p{L}\s.'-]/gu, '').trim()
@@ -325,7 +334,7 @@ function findCustomer(s: Session, raw: string | null, allowNew: boolean): Custom
     return { result: { status: 'not_found', heard: raw, closest, instruction: 'Ask which customer they meant.' } }
   }
   const options = r.options.map((c) => c.name)
-  if (allowNew) options.push(NEW_LABEL[s.lang](properName(raw)))
+  if (allowNew) options.push(NEW_LABEL(s.lang)(properName(raw)))
   s.show({ type: 'options', options })
   s.expectReply = true
   return {
@@ -761,7 +770,19 @@ function whatsapp(s: Session, a: Args): Result {
   }
 }
 
-const BALANCE_LABEL: Record<Lang, string> = { en: 'Balance due', hi: 'बाकी रकम', gu: 'બાકી રકમ' }
+const BALANCE_LABEL: Record<Lang, string> = {
+  en: 'Balance due',
+  hi: 'बाकी रकम',
+  gu: 'બાકી રકમ',
+  mr: 'बाकी रक्कम',
+  bn: 'বাকি টাকা',
+  ta: 'நிலுவைத் தொகை',
+  te: 'బాకీ మొత్తం',
+  kn: 'ಬಾಕಿ ಮೊತ್ತ',
+  ml: 'ബാക്കി തുക',
+  pa: 'ਬਕਾਇਆ ਰਕਮ',
+  or: 'ବାକି ଟଙ୍କା',
+}
 const fmtINR = (n: number) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n)
 
 function logPromise(s: Session, a: Args): Result {

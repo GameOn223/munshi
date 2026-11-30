@@ -1,4 +1,4 @@
-import { LANG_NAME, type Lang } from '../../src/shared/lang.js'
+import { LANG_NAME, RUPEES_WORD, type Lang } from '../../src/shared/lang.js'
 import type { Customer, Shop } from '../../src/shared/model.js'
 import { cleanText } from './tools.js'
 
@@ -13,13 +13,8 @@ function today(now: number) {
 }
 
 function voiceRules(lang: Lang) {
-  const script =
-    lang === 'hi'
-      ? ' Write Hindi in Devanagari script, never in Latin letters; the voice engine reads Devanagari best.'
-      : lang === 'gu'
-        ? ' Write Gujarati in Gujarati script, never in Latin letters.'
-        : ''
-  return `Reply in ${LANG_NAME[lang]}.${script} Respectful "aap" tone, like a trusted munshi. At most two short sentences. Plain spoken words only: no markdown, lists, symbols, emojis, links, phone numbers or UPI IDs. Write money as digits followed by ${lang === 'gu' ? 'રૂપિયા' : lang === 'hi' ? 'रुपये' : 'rupees'}.`
+  const script = lang === 'en' ? '' : ' Use its own script, never Latin letters; the voice engine reads the native script best.'
+  return `Reply in ${LANG_NAME[lang]}.${script} Respectful tone, like a trusted munshi. At most two short sentences. Plain spoken words only: no markdown, lists, symbols, emojis, links, phone numbers or UPI IDs. Write money as digits followed by ${RUPEES_WORD[lang]}.`
 }
 
 /** Same rules for both modes. Tools enforce money rules in code; this keeps the model on task. */

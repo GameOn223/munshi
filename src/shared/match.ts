@@ -25,8 +25,13 @@ const CONSONANTS: Record<number, string> = {
 const VIRAMA = 0x4d
 const NUKTA = 0x3c
 
+/**
+ * Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and
+ * Malayalam share one layout in Unicode, each in its own 128-character block
+ * from U+0900 to U+0D7F, so one table reads them all.
+ */
 function offsetOf(cp: number): number | null {
-  if (cp >= DEV_BASE && cp < DEV_BASE + 0x80) return cp - DEV_BASE
+  if (cp >= DEV_BASE && cp <= 0x0d7f) return (cp - DEV_BASE) % 0x80
   if (cp >= GUJ_BASE && cp < GUJ_BASE + 0x80) return cp - GUJ_BASE
   return null
 }

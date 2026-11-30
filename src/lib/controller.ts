@@ -202,6 +202,14 @@ export async function listenForLanguage(): Promise<Lang | null> {
     const { text, alternatives } = await session.result
     const all = [text, ...alternatives].join(' ').toLowerCase()
     if (/guj|ગુજ|गुज/.test(all)) return 'gu'
+    if (/marat|मराठ/.test(all)) return 'mr'
+    if (/beng|bangla|बंगा|বাংলা|বাঙ্গ/.test(all)) return 'bn'
+    if (/tamil|तमिल|தமிழ/.test(all)) return 'ta'
+    if (/telug|तेलुगु|తెలుగు/.test(all)) return 'te'
+    if (/kannad|कन्नड़|कन्नड|ಕನ್ನಡ/.test(all)) return 'kn'
+    if (/malayal|मलयाल|മലയാള/.test(all)) return 'ml'
+    if (/punjab|पंजाब|ਪੰਜਾਬ/.test(all)) return 'pa'
+    if (/odia|oriya|ओड़िया|ओडिया|उड़िया|ଓଡ଼ିଆ/.test(all)) return 'or'
     if (/eng|इंग्लि|अंग्रेज|ઇંગ્લ|અંગ્રેજ/.test(all)) return 'en'
     if (/hind|हिंद|हिन्द|હિન્દ|હિંદ/.test(all)) return 'hi'
     return null

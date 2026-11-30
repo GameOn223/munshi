@@ -6,6 +6,7 @@ import { signal } from '@preact/signals'
 import { applyMutation, type Mutation } from '../shared/ledger'
 import type { Shop } from '../shared/model'
 import { emptyShop } from '../shared/seed'
+import { byLang } from './i18n'
 import { account, clearConversation, isShop, lang, loaded, mode, shop, showToast, type AccountInfo } from './state'
 
 export type SyncState = 'idle' | 'saving' | 'saved' | 'offline' | 'error'
@@ -39,11 +40,19 @@ interface SessionPayload {
 let version = 0
 let queue: Promise<unknown> = Promise.resolve()
 
-const SAVE_FAILED = {
+const SAVE_FAILED = byLang({
   en: "Couldn't save. Check the internet and try again.",
   hi: 'सेव नहीं हुआ। इंटरनेट देखकर फिर कोशिश कीजिए।',
   gu: 'સેવ ન થયું. ઇન્ટરનેટ જોઈને ફરી પ્રયત્ન કરો.',
-}
+  mr: 'सेव्ह झालं नाही. इंटरनेट बघून पुन्हा प्रयत्न करा.',
+  bn: 'সেভ হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।',
+  ta: 'சேமிக்க முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
+  te: 'సేవ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+  kn: 'ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  ml: 'സേവ് ആയില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും ശ്രമിക്കൂ.',
+  pa: 'ਸੇਵ ਨਹੀਂ ਹੋਇਆ। ਇੰਟਰਨੈੱਟ ਵੇਖ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+  or: 'ସେଭ ହେଲା ନାହିଁ। ଇଣ୍ଟରନେଟ ଦେଖି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+})
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 

@@ -13,6 +13,16 @@ describe('toLatin', () => {
   })
 })
 
+describe('other Indian scripts', () => {
+  it('matches Ramesh written in Bengali, Tamil, Telugu, Kannada, Malayalam, Gurmukhi and Odia', () => {
+    for (const q of ['রমেশ', 'ரமேஷ்', 'రమేష్', 'ರಮೇಶ್', 'രമേശ്', 'ਰਮੇਸ਼', 'ରମେଶ']) {
+      const r = resolve(q, customers)
+      expect(r.kind, q).toBe('match')
+      if (r.kind === 'match') expect(r.entity.name, q).toBe('Ramesh')
+    }
+  })
+})
+
 describe('soundKey', () => {
   it('folds common spelling variants together', () => {
     expect(soundKey('chaaval')).toBe(soundKey('chawal'))

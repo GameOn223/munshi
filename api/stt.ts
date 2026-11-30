@@ -1,4 +1,4 @@
-import { BCP47, isLang } from '../src/shared/lang.js'
+import { isLang, SARVAM_CODE, type Lang } from '../src/shared/lang.js'
 import { fail, json, rateLimited } from './_lib/http.js'
 
 const GROQ_STT = 'https://api.groq.com/openai/v1/audio/transcriptions'
@@ -24,9 +24,9 @@ export async function POST(req: Request) {
   const started = Date.now()
   const errors: string[] = []
 
-  // Sarvam is trained on Indian speech and handles Gujarati better than Whisper.
+  // Whisper is solid for English and Hindi; Sarvam is trained on the other Indian languages.
   const order =
-    lang === 'gu' ? (['sarvam', 'groq'] as const) : (['groq', 'sarvam'] as const)
+    lang === 'en' || lang === 'hi' ? (['groq', 'sarvam'] as const) : (['sarvam', 'groq'] as const)
   for (const provider of order) {
     try {
       const text =
@@ -65,13 +65,13 @@ async function groq(file: Blob, ext: string, lang: string, hint: string) {
   return (data.text ?? '').trim()
 }
 
-async function sarvam(file: Blob, ext: string, lang: 'en' | 'hi' | 'gu') {
+async function sarvam(file: Blob, ext: string, lang: Lang) {
   const key = process.env.SARVAM_API_KEY
   if (!key) return null
   const form = new FormData()
   form.append('file', file, `speech.${ext}`)
   form.append('model', process.env.SARVAM_STT_MODEL || 'saarika:v2.5')
-  form.append('language_code', BCP47[lang])
+  form.append('language_code', SARVAM_CODE[lang])
   const res = await fetch(SARVAM_STT, {
     method: 'POST',
     signal: AbortSignal.timeout(8000),

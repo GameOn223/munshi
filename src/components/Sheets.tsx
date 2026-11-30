@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact'
 import type { Lang } from '../shared/lang'
 import { chooseLang, send } from '../lib/controller'
-import { LANG_LABEL, SAMPLES, ui } from '../lib/i18n'
+import { SAMPLES, ui } from '../lib/i18n'
+import { LangGrid } from './Onboarding'
 import { lang as langSignal, overlay } from '../lib/state'
 import { XIcon } from './icons'
 
@@ -58,17 +59,7 @@ export function HelpSheet({ lang }: { lang: Lang }) {
 export function LangSheet({ lang }: { lang: Lang }) {
   return (
     <Sheet title={ui[lang].chooseLang} lang={lang}>
-      <div class="lang-grid">
-        {(Object.keys(LANG_LABEL) as Lang[]).map((l) => (
-          <button
-            key={l}
-            class={`lang-btn ${langSignal.value === l ? 'current' : ''}`}
-            onClick={() => void chooseLang(l)}
-          >
-            {LANG_LABEL[l]}
-          </button>
-        ))}
-      </div>
+      <LangGrid current={langSignal.value} onPick={(l) => void chooseLang(l)} />
     </Sheet>
   )
 }

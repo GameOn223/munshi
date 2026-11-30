@@ -1,4 +1,4 @@
-import { BCP47, isLang } from '../src/shared/lang.js'
+import { isLang, SARVAM_CODE } from '../src/shared/lang.js'
 import { fail, rateLimited } from './_lib/http.js'
 
 const SARVAM_TTS = 'https://api.sarvam.ai/text-to-speech'
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       : process.env.SARVAM_SPEAKER || 'shubh'
   const payload = {
     text,
-    target_language_code: BCP47[lang],
+    target_language_code: SARVAM_CODE[lang],
     model: process.env.SARVAM_TTS_MODEL || 'bulbul:v3',
     speaker,
     pace: voice === 'customer' ? 1.0 : 1.1,

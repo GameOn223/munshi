@@ -18,7 +18,7 @@ export interface Customer {
 export interface Item {
   id: string
   name: string
-  native: Record<Lang, string>
+  native: Partial<Record<Lang, string>>
   aliases: string[]
   unit: Unit
   stock: number
