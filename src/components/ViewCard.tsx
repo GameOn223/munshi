@@ -4,7 +4,7 @@ import type { View } from '../shared/agent'
 import type { Lang } from '../shared/lang'
 import type { Entry } from '../shared/model'
 import { send } from '../lib/controller'
-import { customerName, fmt, itemName, rs, spoken, ui, unitLabel } from '../lib/i18n'
+import { customerName, fmt, itemName, rs, SAMPLES, spoken, ui, unitLabel } from '../lib/i18n'
 import { phase, reply, shop } from '../lib/state'
 import { CheckIcon, PhoneIcon, SendIcon, XIcon } from './icons'
 
@@ -183,7 +183,18 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
       )
 
     default:
-      return said ? <section class="card plain">{said}</section> : null
+      if (said) return <section class="card plain">{said}</section>
+      return (
+        <section class="card plain idle">
+          <p class="muted">{t.tryThese}</p>
+          {SAMPLES.slice(0, 3).map((s) => (
+            <button key={s.text} class="sample" disabled={busy} onClick={() => send(s.text)}>
+              <span class="sample-tag">{s.tag}</span>
+              <span class="sample-text">“{s.text}”</span>
+            </button>
+          ))}
+        </section>
+      )
   }
 }
 
