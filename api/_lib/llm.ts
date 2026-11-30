@@ -93,7 +93,7 @@ export async function chat(
         body: JSON.stringify({
           model: p.model,
           messages,
-          temperature: 0.2,
+          temperature: 0.1,
           max_completion_tokens: opts.maxTokens ?? 600,
           ...(tools.length ? { tools, tool_choice: 'auto', parallel_tool_calls: true } : {}),
           ...p.extra,

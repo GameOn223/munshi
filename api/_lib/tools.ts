@@ -42,6 +42,8 @@ export class Session {
   readonly now: number
   readonly dayStart: number
   readonly callCustomerId?: string
+  /** When the owner began this sentence (from the phone), for accuracy timing. */
+  readonly startedAt: number
 
   constructor(init: {
     shop: Shop
@@ -51,6 +53,7 @@ export class Session {
     now: number
     dayStart: number
     callCustomerId?: string
+    startedAt?: number
   }) {
     this.shop = init.shop
     this.pending = init.pending
@@ -59,6 +62,9 @@ export class Session {
     this.now = init.now
     this.dayStart = init.dayStart
     this.callCustomerId = init.callCustomerId
+    const started = init.startedAt ?? init.now
+    // Ignore clocks that are far off rather than record nonsense timings.
+    this.startedAt = started <= init.now && init.now - started < 120_000 ? started : init.now
   }
 
   mutate(m: Mutation) {
@@ -293,7 +299,37 @@ export function runTool(s: Session, name: string, args: Args): Result {
   }
 }
 
-const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : null)
+/**
+ * Every string a tool stores or echoes passes through here: no control or
+ * zero-width characters, no markup, no URLs, short. Stored names later appear
+ * in prompts, so this is part of the prompt-injection defence.
+ */
+const hex = (n: number) => String.fromCharCode(92) + 'u' + n.toString(16).padStart(4, '0')
+const span = (a: number, b: number) => `${hex(a)}-${hex(b)}`
+/** Control, zero-width and bidi-override characters, which can hide text from people. */
+export const INVISIBLE = new RegExp(
+  `[${span(0x00, 0x1f)}${span(0x7f, 0x9f)}${span(0x200b, 0x200f)}${span(0x2028, 0x202e)}${span(0x2060, 0x206f)}${hex(0xfeff)}]`,
+  'g',
+)
+
+/** Zero-width characters are deleted outright so they can't split or disguise words. */
+export const ZERO_WIDTH = new RegExp(`[${span(0x200b, 0x200f)}${span(0x2060, 0x206f)}${hex(0xfeff)}]`, 'g')
+
+export function cleanText(v: unknown, max = 60): string | null {
+  if (typeof v !== 'string') return null
+  const t = v
+    .normalize('NFC')
+    .replace(ZERO_WIDTH, '')
+    .replace(INVISIBLE, ' ')
+    .replace(/https?:\/\/\S+|www\.\S+/gi, '')
+    .replace(/[<>{}\[\]`\\|]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+  return t || null
+}
+
+const str = (v: unknown) => cleanText(v, 60)
 const pos = (v: unknown) => {
   const n = typeof v === 'string' ? Number(v.replace(/[,₹\s]/g, '')) : v
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null
@@ -403,8 +439,15 @@ function amountRejected(amount: number): Result {
   }
 }
 
-function propose(s: Session, op: Op, newCustomer?: string): Result {
-  s.pending = { op, stage: 1, newCustomer }
+function propose(s: Session, op: Op, newCustomer?: string, corrected = false): Result {
+  const prev = s.pending
+  s.pending = {
+    op,
+    stage: 1,
+    newCustomer,
+    startedAt: prev?.startedAt ?? s.startedAt,
+    corrected: corrected || Boolean(prev?.corrected),
+  }
   s.pendingFresh = true
   s.show({ type: 'confirm', pending: s.pending })
   s.expectReply = true
@@ -479,7 +522,11 @@ function confirmPending(s: Session): Result {
       instruction: 'This is a big amount. Repeat the amount and ask once more if it is correct.',
     }
   }
-  s.mutate({ type: 'apply', op: p.op })
+  s.mutate({
+    type: 'apply',
+    op: p.op,
+    meta: { via: 'voice', ms: Math.max(0, s.now - (p.startedAt ?? s.now)), firstTry: !p.corrected },
+  })
   s.pending = null
   const entry = s.shop.entries.at(-1)!
   s.show({ type: 'saved', entry })
@@ -497,6 +544,8 @@ function confirmPending(s: Session): Result {
 function cancelPending(s: Session): Result {
   if (!s.pending) return { status: 'nothing_pending' }
   s.pending = null
+  // A refused read-back counts against first-time accuracy.
+  s.mutate({ type: 'log_cancel' })
   s.show({ type: 'none' }, true)
   return { status: 'cancelled' }
 }
@@ -525,7 +574,7 @@ function correctPending(s: Session, a: Args): Result {
     op.newCustomer = 'newName' in who ? who.newName : undefined
     newCustomer = op.newCustomer
   }
-  return propose(s, op, newCustomer)
+  return propose(s, op, newCustomer, true)
 }
 
 function updateStock(s: Session, a: Args): Result {
@@ -747,7 +796,7 @@ function whatsapp(s: Session, a: Args): Result {
     }
   }
   if (purpose === 'reminder' && c.balance <= 0) return { status: 'no_dues', customer: c.name }
-  const message = typeof a.message === 'string' ? a.message.trim().slice(0, 400) : ''
+  const message = cleanText(a.message, 400) ?? ''
   if (!message) return { status: 'error', message: 'Write the message text.' }
   // Any number in the model's text must be the real balance.
   const numbers = (toLatin(message).replace(/,/g, '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number)
@@ -793,7 +842,7 @@ function logPromise(s: Session, a: Args): Result {
 
 function endCall(s: Session, a: Args): Result {
   const outcome = CALL_OUTCOMES.find((o) => o === a.outcome) ?? 'unclear'
-  const ownerReport = typeof a.owner_report === 'string' ? a.owner_report.trim().slice(0, 240) : ''
+  const ownerReport = cleanText(a.owner_report, 240) ?? ''
   s.callEnded = { outcome, ownerReport }
   return { status: 'ended', instruction: 'Now say a short polite goodbye to the customer.' }
 }
