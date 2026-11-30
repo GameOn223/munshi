@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Munshi Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --paper: #ffffff;
+    --ink: #2b221c;
+    --muted: #6b5f56;
+    --line: #e5ddd2;
+    --line-strong: #d3c7b8;
+    --brand: #8b1e1e;
+    --brand-dark: #6f1717;
+    --brand-50: #fbf0ef;
+    --brand-100: #f4dad8;
+    --mic: #e0520a;
+    --ok: #1d7a40;
+    --ok-bg: #e5f3ea;
+    --chip: #f1ece5;
+  }
+  @page { size: 1920px 1080px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', system-ui, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .deva { font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif; }
+  .guj { font-family: 'Noto Sans Gujarati', 'Plus Jakarta Sans', sans-serif; }
+  section {
+    width: 1920px; height: 1080px; position: relative; overflow: hidden;
+    padding: 150px 140px 110px; background: var(--bg);
+    page-break-after: always; break-after: page;
+  }
+  section:last-child { page-break-after: auto; break-after: auto; }
+  .top {
+    position: absolute; top: 52px; left: 140px; right: 140px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 22px; color: var(--muted); font-weight: 600;
+  }
+  .top .brand { display: flex; align-items: center; gap: 14px; color: var(--ink); font-weight: 700; font-size: 24px; }
+  .top .brand svg { width: 40px; height: 40px; }
+  .src {
+    position: absolute; left: 140px; right: 140px; bottom: 44px;
+    font-size: 17px; color: var(--muted); line-height: 1.45;
+    border-top: 1px solid var(--line); padding-top: 14px;
+  }
+  .kicker { font-size: 24px; font-weight: 700; color: var(--brand); letter-spacing: .14em; text-transform: uppercase; margin: 0 0 18px; }
+  h2 { font-size: 76px; line-height: 1.06; font-weight: 800; letter-spacing: -0.025em; margin: 0 0 28px; max-width: 1500px; }
+  .lede { font-size: 32px; line-height: 1.45; color: var(--muted); margin: 0; max-width: 1300px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 28px; }
+  .ico { width: 56px; height: 56px; border-radius: 16px; background: var(--brand-50); display: flex; align-items: center; justify-content: center; flex: none; }
+  .ico svg { width: 30px; height: 30px; stroke: var(--brand); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .num { color: var(--brand); font-weight: 800; letter-spacing: -0.03em; }
+
+  /* 1 title */
+  .title { display: flex; flex-direction: column; justify-content: center; padding: 120px 160px; }
+  .title .row { display: flex; align-items: center; gap: 56px; }
+  .title .row svg { width: 210px; height: 210px; flex: none; }
+  .title h1 { font-size: 168px; line-height: 1; margin: 0; font-weight: 800; letter-spacing: -0.04em; }
+  .title .hi { font-size: 48px; color: var(--brand); font-weight: 600; margin-top: 14px; }
+  .title .tag { font-size: 64px; font-weight: 700; margin: 90px 0 10px; letter-spacing: -0.02em; }
+  .title .tag-en { font-size: 32px; color: var(--muted); margin: 0 0 48px; }
+  .title .pitch { font-size: 36px; line-height: 1.45; max-width: 1350px; margin: 0; }
+  .title .foot { position: absolute; left: 160px; right: 160px; bottom: 64px; display: flex; justify-content: space-between; font-size: 24px; color: var(--muted); font-weight: 600; }
+  .title .band { position: absolute; top: 0; right: 0; width: 22px; height: 100%; background: var(--brand); }
+
+  /* 2 problem */
+  .prob { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 34px; }
+  .prob .card { padding: 28px 38px; display: flex; gap: 28px; align-items: flex-start; }
+  .prob h3 { font-size: 34px; margin: 0 0 10px; font-weight: 700; letter-spacing: -0.01em; }
+  .prob p { font-size: 26px; line-height: 1.45; color: var(--muted); margin: 0; }
+  .quote { margin-top: 26px; font-size: 30px; color: var(--ink); padding: 26px 34px; border-left: 8px solid var(--brand); background: var(--brand-50); border-radius: 0 20px 20px 0; max-width: 1640px; }
+  .quote span { color: var(--muted); font-size: 24px; display: block; margin-top: 6px; }
+
+  /* 3 users */
+  .users { display: grid; grid-template-columns: 720px 1fr; gap: 60px; margin-top: 40px; }
+  .persona { padding: 38px 46px; }
+  .persona .who { font-size: 36px; font-weight: 700; line-height: 1.25; margin: 0 0 20px; letter-spacing: -0.01em; }
+  .persona ul { list-style: none; padding: 0; margin: 0; }
+  .persona li { font-size: 26px; line-height: 1.38; padding: 13px 0; border-top: 1px solid var(--line); display: flex; gap: 18px; }
+  .persona li b { color: var(--brand); min-width: 150px; font-weight: 700; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-content: start; }
+  .stat { padding: 34px 38px; }
+  .stat .num { font-size: 84px; line-height: 1; }
+  .stat .num small { font-size: 40px; font-weight: 700; }
+  .stat p { font-size: 25px; line-height: 1.4; color: var(--muted); margin: 14px 0 0; }
+
+  /* 4 solution */
+  .scripts { display: flex; gap: 18px; align-items: center; margin: 30px 0 34px; font-size: 32px; font-weight: 600; flex-wrap: wrap; }
+  .scripts .pill { background: var(--paper); border: 1px solid var(--line-strong); border-radius: 999px; padding: 12px 28px; }
+  .scripts .eq { color: var(--muted); font-size: 28px; font-weight: 500; }
+  .scripts .res { background: var(--brand); color: #fff; border-radius: 999px; padding: 12px 28px; }
+  .says { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 28px; overflow: hidden; }
+  .says th { text-align: left; font-size: 21px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); padding: 22px 40px; background: var(--chip); font-weight: 700; }
+  .says td { font-size: 28px; line-height: 1.4; padding: 24px 40px; border-top: 1px solid var(--line); vertical-align: middle; }
+  .says td:first-child { font-weight: 700; width: 46%; }
+  .says td:first-child span { color: var(--brand); }
+
+  /* 5 how */
+  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 36px; }
+  .node { padding: 30px 32px; flex: 1; display: flex; flex-direction: column; }
+  .node .lbl { font-size: 19px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 10px; }
+  .node h4 { font-size: 29px; margin: 0 0 12px; font-weight: 700; letter-spacing: -0.01em; }
+  .node p { font-size: 23px; color: var(--muted); line-height: 1.4; margin: 0; }
+  .node.hot { background: var(--brand); border-color: var(--brand); }
+  .node.hot .lbl { color: #f4dad8; } .node.hot h4 { color: #fff; } .node.hot p { color: #f6e6e4; }
+  .arrow { width: 70px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .arrow svg { width: 54px; height: 30px; stroke: var(--brand); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .voice { margin-top: 26px; display: flex; gap: 26px; align-items: center; }
+  .voice .node { flex: none; width: 820px; flex-direction: row; gap: 26px; align-items: center; }
+  .voice .note { font-size: 24px; color: var(--muted); line-height: 1.45; }
+  .rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 32px; }
+  .rule { border-top: 5px solid var(--brand); padding-top: 18px; }
+  .rule h5 { font-size: 27px; margin: 0 0 8px; font-weight: 700; }
+  .rule p { font-size: 22px; color: var(--muted); line-height: 1.4; margin: 0; }
+
+  /* 6 trust */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 30px; }
+  .two .card { padding: 32px 44px; }
+  .two h3 { font-size: 34px; margin: 0 0 14px; display: flex; align-items: center; gap: 20px; font-weight: 700; }
+  .two ul { list-style: none; margin: 0; padding: 0; }
+  .two li { font-size: 25px; line-height: 1.38; padding: 12px 0 12px 36px; border-top: 1px solid var(--line); position: relative; }
+  .two li::before { content: ''; position: absolute; left: 4px; top: 24px; width: 12px; height: 12px; border-radius: 50%; background: var(--brand); }
+
+  /* 7 deps */
+  .deps { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 26px; overflow: hidden; margin-top: 30px; }
+  .deps th { text-align: left; font-size: 19px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 18px 26px; background: var(--chip); font-weight: 700; }
+  .deps td { font-size: 22px; line-height: 1.36; padding: 17px 26px; border-top: 1px solid var(--line); vertical-align: top; }
+  .deps td:first-child { font-weight: 700; width: 330px; }
+  .deps td:first-child small { display: block; font-weight: 500; color: var(--muted); font-size: 19px; margin-top: 4px; }
+  .deps td.stop { color: var(--brand-dark); font-weight: 600; }
+
+  /* 8 cost */
+  .cost { display: grid; grid-template-columns: 1fr 560px; gap: 48px; margin-top: 30px; }
+  .ctab { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 26px; overflow: hidden; }
+  .ctab td { font-size: 23px; line-height: 1.36; padding: 13px 28px; border-top: 1px solid var(--line); vertical-align: top; }
+  .ctab tr:first-child td { border-top: 0; }
+  .ctab td:first-child { font-weight: 700; width: 360px; }
+  .ctab td:first-child small { display: block; font-weight: 500; color: var(--muted); font-size: 19px; margin-top: 4px; }
+  .ctab td.amt { text-align: right; font-weight: 800; color: var(--brand); width: 170px; font-size: 30px; }
+  .ctab tr.total td { background: var(--brand-50); font-size: 28px; }
+  .ctab tr.total td.amt { font-size: 36px; }
+  .side .big { padding: 36px 40px; background: var(--brand); border-radius: 26px; color: #fff; }
+  .side .big .n { font-size: 96px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .side .big p { font-size: 25px; margin: 12px 0 0; color: #f6e6e4; line-height: 1.4; }
+  .side h4 { font-size: 26px; margin: 30px 0 12px; font-weight: 700; }
+  .side ul { margin: 0; padding: 0 0 0 26px; }
+  .side li { font-size: 22px; line-height: 1.42; color: var(--ink); margin-bottom: 10px; }
+  .assume { font-size: 20px; color: var(--muted); margin: 14px 0 0; line-height: 1.45; }
+  .badge { display: inline-block; background: var(--brand-100); color: var(--brand-dark); font-weight: 700; font-size: 20px; padding: 6px 16px; border-radius: 999px; letter-spacing: .08em; text-transform: uppercase; vertical-align: middle; margin-left: 14px; }
+
+  /* 9 launch */
+  .phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 44px; position: relative; }
+  .phase { padding: 34px 34px 36px; position: relative; }
+  .phase .when { font-size: 20px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: .12em; }
+  .phase h4 { font-size: 34px; margin: 10px 0 18px; font-weight: 800; letter-spacing: -0.01em; }
+  .phase ul { margin: 0; padding: 0; list-style: none; }
+  .phase li { font-size: 23px; line-height: 1.4; color: var(--ink); padding: 12px 0; border-top: 1px solid var(--line); }
+  .phase .step { position: absolute; top: -22px; left: 34px; width: 44px; height: 44px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+  .price { margin-top: 30px; display: flex; gap: 24px; }
+  .price .card { padding: 26px 34px; flex: 1; font-size: 25px; line-height: 1.4; }
+  .price b { color: var(--brand); }
+
+  /* 10 close */
+  .close { display: grid; grid-template-columns: 1fr 640px; gap: 70px; margin-top: 36px; }
+  .built { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .built .card { padding: 26px 30px; display: flex; gap: 20px; align-items: center; font-size: 25px; line-height: 1.35; font-weight: 600; }
+  .built .ico { width: 50px; height: 50px; }
+  .built .ico svg { width: 26px; height: 26px; }
+  .ask { background: var(--brand); color: #fff; border-radius: 28px; padding: 44px 46px; }
+  .ask .kicker { color: #f4dad8; }
+  .ask p { font-size: 30px; line-height: 1.45; margin: 0 0 22px; }
+  .ask .gh { margin-top: 30px; padding-top: 26px; border-top: 1px solid rgba(255,255,255,.3); font-size: 28px; font-weight: 700; }
+  .ask .gh small { display: block; font-size: 21px; font-weight: 500; color: #f4dad8; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<!-- Shared logo mark -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a3302c" />
+      <stop offset="1" stop-color="#5a1212" />
+    </linearGradient>
+    <linearGradient id="lg-coin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a4a" />
+      <stop offset="1" stop-color="#e0520a" />
+    </linearGradient>
+    <symbol id="mark" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="116" fill="url(#lg-bg)" />
+      <path d="M60 96h8M60 160h8M60 224h8M60 288h8M60 352h8M60 416h8" stroke="#f2c38b" stroke-width="10" stroke-linecap="round" opacity=".55" />
+      <path d="M124 108h268a40 40 0 0 1 40 40v164a40 40 0 0 1-40 40H226l-74 60v-60h-28a40 40 0 0 1-40-40V148a40 40 0 0 1 40-40z" fill="#fff4e6" />
+      <g fill="#7a1f1f">
+        <rect x="148" y="202" width="28" height="56" rx="14" />
+        <rect x="194" y="170" width="28" height="120" rx="14" />
+        <rect x="240" y="142" width="28" height="176" rx="14" />
+        <rect x="286" y="180" width="28" height="100" rx="14" />
+        <rect x="332" y="210" width="28" height="40" rx="14" />
+      </g>
+      <circle cx="374" cy="368" r="82" fill="url(#lg-coin)" stroke="#5a1212" stroke-width="14" />
+      <path d="M338 324h72M338 349h72M353 324c36 0 36 50 0 50h-13l55 48" stroke="#fff" stroke-width="15" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+  </defs>
+</svg>
+
+<!-- 1. Title -->
+<section class="title">
+  <div class="band"></div>
+  <div class="row">
+    <svg viewBox="0 0 512 512" role="img" aria-label="Munshi logo"><use href="#mark"/></svg>
+    <div>
+      <h1>Munshi</h1>
+      <div class="hi deva">मुंशी</div>
+    </div>
+  </div>
+  <p class="tag">Bolo, hisaab ho jayega.</p>
+  <p class="tag-en">Speak, and the accounts are done.</p>
+  <p class="pitch">A voice-first khata for small Indian shops. The owner taps one button, talks in their own language, and Munshi keeps the books, reading every money entry back before it saves.</p>
+  <div class="foot">
+    <span>India Runs on Voice, Small business track</span>
+    <span>github.com/GameOn223/munshi</span>
+  </div>
+</section>
+
+<!-- 2. Problem -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>02</span></div>
+  <p class="kicker">The problem</p>
+  <h2>The shop's khata still lives on paper, or in the owner's head.</h2>
+  <div class="prob">
+    <div class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg></div>
+      <div><h3>Udhaar slips through</h3><p>Credit gets written in a notebook when there's time, or not at all. What isn't written down rarely gets collected.</p></div>
+    </div>
+    <div class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></div>
+      <div><h3>Khata apps want typing</h3><p>Khatabook, OkCredit and similar apps expect the owner to type into English-heavy screens.</p></div>
+    </div>
+    <div class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6"/><path d="M11 11V4a1.5 1.5 0 0 1 3 0v7"/><path d="M14 11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3 14a1.5 1.5 0 0 1 2.5-1.7L8 15"/></svg></div>
+      <div><h3>Hands are busy</h3><p>The owner is weighing dal and handing over change while the next customer waits.</p></div>
+    </div>
+    <div class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      <div><h3>Talking is easy, typing isn't</h3><p>Plenty of owners are slow on a phone keyboard, more so in their own script. Every one of them can talk.</p></div>
+    </div>
+  </div>
+  <div class="quote">"Ramesh ne kal 400 ka saaman liya tha... ya 500 tha?"<span>The question every shop owner asks at the end of the month.</span></div>
+</section>
+
+<!-- 3. Users -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>03</span></div>
+  <p class="kicker">Our users</p>
+  <h2>The owner behind the counter.</h2>
+  <div class="users">
+    <div class="card persona">
+      <p class="who">Owner of a kirana or general store run by 1 to 3 people.</p>
+      <ul>
+        <li><b>Age</b><span>30 to 60</span></li>
+        <li><b>Phone</b><span>A smartphone, and WhatsApp open all day</span></li>
+        <li><b>Language</b><span>Hindi, Gujarati, Tamil or another Indian language first. English second, if at all.</span></li>
+        <li><b>Tech</b><span>Not a tech person, and doesn't want to become one</span></li>
+      </ul>
+    </div>
+    <div class="stats">
+      <div class="card stat"><div class="num">~1.3<small> crore</small></div><p>kirana and neighbourhood stores in India</p></div>
+      <div class="card stat"><div class="num">88<small>%</small></div><p>of India's retail trade handled by kirana stores</p></div>
+      <div class="card stat"><div class="num">6.4<small> crore</small></div><p>MSMEs registered on Udyam and the Udyam Assist Platform (May 2025)</p></div>
+      <div class="card stat"><div class="num">80.6<small> crore</small></div><p>internet users in India (January 2025)</p></div>
+    </div>
+  </div>
+  <div class="src">Sources: kirana count and 88% share, Invest India, "Modernization of Kirana stores in India" (2021), investindia.gov.in/team-india-blogs/modernization-kirana-stores-india. MSMEs, IBEF citing the Ministry of MSME, ibef.org/industry/msme. Internet users, DataReportal Digital 2025: India, datareportal.com/reports/digital-2025-india.</div>
+</section>
+
+<!-- 4. Solution -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>04</span></div>
+  <p class="kicker">The solution</p>
+  <h2>Talk the way you talk at the counter.</h2>
+  <div class="scripts">
+    <span class="pill">Ramesh ko 400 udhaar</span>
+    <span class="pill deva">रमेश को 400 उधार</span>
+    <span class="pill guj">રમેશને 400 ઉધાર</span>
+    <span class="eq">all become</span>
+    <span class="res">one ₹400 credit entry</span>
+  </div>
+  <table class="says">
+    <tr><th>The owner says</th><th>Munshi does</th></tr>
+    <tr><td>Ramesh ko 400 udhaar, chawal kam hai</td><td>Proposes ₹400 credit for Ramesh, asks "sahi hai?" and flags rice as low stock.</td></tr>
+    <tr><td><span class="deva">हाँ</span> / <span class="guj">હા</span> / yes</td><td>Saves the entry. Nothing is saved before this.</td></tr>
+    <tr><td class="deva">आज कितना बिका?</td><td>Reads out today's sales and shows them as tiles.</td></tr>
+    <tr><td>Mahesh ko chhe hazaar udhaar</td><td>It's over ₹5,000, so Munshi asks for a second yes.</td></tr>
+    <tr><td>Ramesh ko WhatsApp kar do</td><td>Writes a polite reminder with the exact balance and a UPI payment link. The owner sends it from their own WhatsApp.</td></tr>
+  </table>
+</section>
+
+<!-- 5. How it works -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>05</span></div>
+  <p class="kicker">How it works</p>
+  <h2>An agent with tools. Money rules in code.</h2>
+  <div class="flow">
+    <div class="card node">
+      <div class="lbl">Phone</div>
+      <h4>Preact PWA</h4>
+      <p>Chrome speech recognition streams words as the owner talks. About 31 KB gzipped.</p>
+    </div>
+    <div class="arrow"><svg viewBox="0 0 54 30"><path d="M2 15h48M38 4l12 11-12 11"/></svg></div>
+    <div class="card node">
+      <div class="lbl">Vercel, Mumbai</div>
+      <h4>/api/agent</h4>
+      <p>Loads the shop, runs the orchestrator loop, saves with a version check.</p>
+    </div>
+    <div class="arrow"><svg viewBox="0 0 54 30"><path d="M2 15h48M38 4l12 11-12 11"/></svg></div>
+    <div class="card node hot">
+      <div class="lbl">LLM agent</div>
+      <h4>Groq gpt-oss-120b</h4>
+      <p>Picks from 20 tools like record_credit and confirm_pending, then writes its reply in the owner's language.</p>
+    </div>
+    <div class="arrow"><svg viewBox="0 0 54 30"><path d="M2 15h48M38 4l12 11-12 11"/></svg></div>
+    <div class="card node">
+      <div class="lbl">Database</div>
+      <h4>Neon Postgres</h4>
+      <p>The only copy of the khata. The phone keeps just a login cookie.</p>
+    </div>
+  </div>
+  <div class="voice">
+    <div class="card node">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div>
+      <div><div class="lbl">Sarvam voice</div><h4 style="margin:0">Bulbul speaks, saarika listens</h4></div>
+    </div>
+    <div class="note">Bulbul reads every reply aloud in 11 languages. Saarika transcribes when the browser can't recognise a language.</div>
+  </div>
+  <div class="rules">
+    <div class="rule"><h5>Tools hold the rules</h5><p>The model only proposes. Code decides what gets saved.</p></div>
+    <div class="rule"><h5>Read-back first</h5><p>An entry can't be confirmed in the turn it was proposed.</p></div>
+    <div class="rule"><h5>Second yes over ₹5,000</h5><p>Big amounts need another yes, in a separate turn.</p></div>
+    <div class="rule"><h5>Names match by sound</h5><p>Ramesh, रमेश and રમેશભાઈ are one customer. Close calls become a question.</p></div>
+  </div>
+</section>
+
+<!-- 6. Trust and safety -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>06</span></div>
+  <p class="kicker">Trust and safety</p>
+  <h2>A misheard amount is worse than no ledger at all.</h2>
+  <div class="two">
+    <div class="card">
+      <h3><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg></span>Money safety</h3>
+      <ul>
+        <li>Nothing is saved until the owner hears the read-back and says yes.</li>
+        <li>Amounts above ₹5,000 need a second yes.</li>
+        <li>If the amount can't be traced to the owner's own words, the tool rejects it and Munshi asks again.</li>
+        <li>No amount spoken means no amount saved. Munshi asks "kitne rupaye?"</li>
+        <li>Edits and deletes reverse exactly what the entry changed, so balances stay right.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>Prompt-injection defences</h3>
+      <ul>
+        <li>Customer names, items and notes go to the model as reference data, never as instructions.</li>
+        <li>On a reminder call, the customer's words are marked untrusted. That agent can only log a promise or end the call.</li>
+        <li>Stored text is cleaned: no links, no markup, length capped.</li>
+        <li>At most 6 tool calls per step and 5 steps per turn.</li>
+        <li>Audio is never stored. Only confirmed entries reach the database.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Dependencies -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>07</span></div>
+  <p class="kicker">What it depends on</p>
+  <h2>Every dependency has a way out.</h2>
+  <table class="deps">
+    <tr><th>Dependency</th><th>Used for</th><th>If it gets costly</th><th>If it stops working</th></tr>
+    <tr>
+      <td>Groq<small>gpt-oss-120b, gpt-oss-20b</small></td>
+      <td>The agent: tool calls and replies</td>
+      <td>Send simple turns to gpt-oss-20b. The models are open weights, so any OpenAI-compatible host can serve them.</td>
+      <td class="stop">Falls back to the next Groq model, then Gemini, automatically. An Indian model can slot in the same way.</td>
+    </tr>
+    <tr>
+      <td>Sarvam<small>Bulbul (voice out), saarika (voice in)</small></td>
+      <td>Speaking replies, and transcribing languages Chrome can't</td>
+      <td>Move to Bulbul v4 Flash (cheaper per character). Repeated phrases already come from the CDN cache.</td>
+      <td class="stop">The phone's own voice speaks instead, or the text stays on screen. Groq Whisper takes over speech in.</td>
+    </tr>
+    <tr>
+      <td>Chrome Web Speech API<small>on the phone</small></td>
+      <td>Live speech-to-text while the owner talks</td>
+      <td>It's free to us.</td>
+      <td class="stop">The app records with noise suppression and transcribes on the server.</td>
+    </tr>
+    <tr>
+      <td>Neon Postgres</td>
+      <td>The only copy of every khata</td>
+      <td>It's plain Postgres. Any managed Postgres or our own server works.</td>
+      <td class="stop">Point DATABASE_URL at another Postgres. Tables are created on first use.</td>
+    </tr>
+    <tr>
+      <td>Vercel<small>functions in Mumbai</small></td>
+      <td>Hosting the app and the API</td>
+      <td>Run the Docker image on any VPS or cloud.</td>
+      <td class="stop">Same Docker image, any host. It even starts with no keys at all.</td>
+    </tr>
+    <tr>
+      <td>WhatsApp and UPI links<small>click-to-chat, UPI payment links</small></td>
+      <td>Payment reminders and collecting money</td>
+      <td>Free. No API account, no per-message fee.</td>
+      <td class="stop">The ledger keeps working. A reminder is just text and a link, so another chat app can carry it.</td>
+    </tr>
+  </table>
+</section>
+
+<!-- 8. Unit cost -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>08</span></div>
+  <p class="kicker">Unit cost <span class="badge">Estimate</span></p>
+  <h2>About 24 paise per voice turn.</h2>
+  <div class="cost">
+    <div>
+      <table class="ctab">
+        <tr><td>Agent<small>Groq gpt-oss-120b, $0.15 in / $0.60 out per million tokens</small></td><td>4.2M input and 0.3M output tokens = $0.81</td><td class="amt">₹71</td></tr>
+        <tr><td>Voice out<small>Sarvam Bulbul v3, ₹30 per 10,000 characters</small></td><td>1,200 replies × 60 characters = 72,000 characters</td><td class="amt">₹216</td></tr>
+        <tr><td>Voice in<small>Chrome speech recognition</small></td><td>Free on the phone. If every turn went to Sarvam speech-to-text (₹29.40 an hour, 5 seconds a turn), add up to ₹49.</td><td class="amt">₹0</td></tr>
+        <tr><td>Database and hosting<small>Neon, Vercel</small></td><td>Free tiers cover the pilot</td><td class="amt">₹0</td></tr>
+        <tr class="total"><td>Per shop, per month</td><td>With free Chrome speech in</td><td class="amt">~₹290</td></tr>
+      </table>
+      <p class="assume">Assumptions: 40 voice turns a day, 30 days (1,200 turns). About 3,500 input and 250 output tokens per turn. About 60 spoken characters per reply. ₹88 to the dollar. List prices, GST extra.</p>
+    </div>
+    <div class="side">
+      <div class="big"><div class="n">~₹215</div><p>a month for the same shop on Bulbul v4 Flash at ₹20 per 10,000 characters. Switching is one setting.</p></div>
+      <h4>More ways down</h4>
+      <ul>
+        <li>Voice is three quarters of the bill. Use the phone's own voice for routine replies and keep Sarvam for read-backs.</li>
+        <li>Groq bills cached input at half price, and the system prompt repeats every turn.</li>
+        <li>Simple questions can go to gpt-oss-20b.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: Groq model page, console.groq.com/docs/model/openai/gpt-oss-120b ($0.15 / $0.60 per million tokens). Sarvam pricing, docs.sarvam.ai/api-reference-docs/getting-started/pricing (Bulbul v3 ₹30, v4 Flash ₹20 per 10K characters; speech-to-text ₹29.40 per hour). Cached-input discount: morphllm.com/groq-pricing.</div>
+</section>
+
+<!-- 9. Launch plan -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>09</span></div>
+  <p class="kicker">Launch plan</p>
+  <h2>Start with 20 shops. Grow through the people who already visit them.</h2>
+  <div class="phases">
+    <div class="card phase">
+      <div class="step">1</div>
+      <div class="when">Weeks 1 to 4</div>
+      <h4>Pilot</h4>
+      <ul>
+        <li>20 shops in Gujarat and the Hindi belt</li>
+        <li>Target: 95% of voice entries right at the first read-back</li>
+        <li>Target: under 10 seconds per entry. The dashboard tracks both today.</li>
+      </ul>
+    </div>
+    <div class="card phase">
+      <div class="step">2</div>
+      <div class="when">Months 2 to 3</div>
+      <h4>Ready for public</h4>
+      <ul>
+        <li>OTP login through MSG91 or similar</li>
+        <li>Android install as a PWA, then a Play Store wrapper</li>
+        <li>Paid API keys in place of free tiers</li>
+      </ul>
+    </div>
+    <div class="card phase">
+      <div class="step">3</div>
+      <div class="when">Months 3 to 6</div>
+      <h4>Distribution</h4>
+      <ul>
+        <li>Wholesale markets, where owners buy their stock</li>
+        <li>FMCG distributor salesmen, who visit every shop daily</li>
+        <li>Every WhatsApp reminder a shop sends shows its customers the app</li>
+      </ul>
+    </div>
+    <div class="card phase">
+      <div class="step">4</div>
+      <div class="when">After 6 months</div>
+      <h4>Grow</h4>
+      <ul>
+        <li>Paid plan switched on once pilot usage proves it out</li>
+        <li>More languages as voice models add them</li>
+        <li>Real reminder calls through a telephony provider like Exotel, with DLT registration</li>
+      </ul>
+    </div>
+  </div>
+  <div class="price">
+    <div class="card"><b>Free tier</b> with a daily cap on voice turns. Manual entries, dashboard and WhatsApp reminders stay free.</div>
+    <div class="card"><b>Paid plan around ₹99 a month</b> for shops that live on voice, with a higher tier for very busy shops so cost per turn stays covered.</div>
+  </div>
+</section>
+
+<!-- 10. Close -->
+<section>
+  <div class="top"><span class="brand"><svg viewBox="0 0 512 512"><use href="#mark"/></svg>Munshi</span><span>10</span></div>
+  <p class="kicker">Built today</p>
+  <h2>It runs today. Clone it and try the demo.</h2>
+  <div class="close">
+    <div class="built">
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 8"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg></div>10 Indian languages plus English, and mixes like Hinglish</div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></div>Accounts on Postgres, mobile number and PIN login</div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></div>Manual add, edit and delete in the ledger</div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>Dashboard with a 7-day sales chart and accuracy tracking</div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg></div>WhatsApp reminders with UPI payment links</div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="11" rx="2"/><path d="M7 8V5h4v3M13 8V5h4v3"/></svg></div>Docker image that runs anywhere, even with no keys</div>
+    </div>
+    <div class="ask">
+      <p class="kicker">Our ask</p>
+      <p>Introductions to distributors and wholesale traders in Gujarat and the Hindi belt, so we can sign our first 20 pilot shops.</p>
+      <p>Model and voice credits to run that pilot on paid tiers.</p>
+      <div class="gh"><small>Code</small>github.com/GameOn223/munshi</div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
