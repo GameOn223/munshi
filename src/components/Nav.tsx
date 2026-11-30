@@ -74,9 +74,11 @@ export function BottomNav({ lang }: { lang: Lang }) {
             window.scrollTo({ top: 0 })
           }}
         >
-          {tab.icon}
-          <span>{tab.label}</span>
-          {tab.badge ? <span class="dot">{tab.badge}</span> : null}
+          <span class="nav-pill">
+            {tab.icon}
+            {tab.badge ? <span class="dot">{tab.badge}</span> : null}
+          </span>
+          <span class="nav-label">{tab.label}</span>
         </button>
       ))}
     </nav>

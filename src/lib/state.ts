@@ -59,6 +59,9 @@ export type Overlay = null | 'help' | 'call' | 'lang' | 'account'
 export type Screen = 'home' | 'dashboard' | 'khata'
 
 export const screen = signal<Screen>('home')
+export type KhataTab = 'entries' | 'customers' | 'stock'
+/** Which ledger tab is open; other screens can jump straight to one. */
+export const khataTab = signal<KhataTab>('entries')
 /** Open entry form: no entryId means a new entry. */
 export const editor = signal<null | { entryId?: string; kind?: EntryKind }>(null)
 export const toast = signal('')

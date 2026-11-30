@@ -6,9 +6,9 @@ import type { Entry } from '../shared/model'
 import { send } from '../lib/controller'
 import { customerName, fmt, itemName, rs, SAMPLES, spoken, ui, unitLabel } from '../lib/i18n'
 import { dailySeries, periodSummary } from '../shared/ledger'
-import { phase, reply, shop } from '../lib/state'
+import { khataTab, phase, reply, screen, shop } from '../lib/state'
 import { SalesChart } from './Chart'
-import { BanknoteIcon, BookOpenIcon, BoxIcon, CheckCircleIcon, CheckIcon, PhoneIcon, SendIcon, TrendUpIcon, UndoIcon, WalletIcon, XIcon } from './icons'
+import { ArrowRightIcon, BanknoteIcon, BookOpenIcon, BoxIcon, CheckCircleIcon, CheckIcon, PhoneIcon, SendIcon, TrendUpIcon, UndoIcon, WalletIcon, XIcon } from './icons'
 import { ItemMark, KindIcon } from './Marks'
 import { Logo } from './Logo'
 import { payLink, whatsappLink } from '../lib/pay'
@@ -185,7 +185,8 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
       )
     }
 
-    case 'dues':
+    case 'dues': {
+      const owingCount = shop.value.customers.filter((c) => c.balance > 0).length
       return (
         <section class="card">
           {said}
@@ -193,7 +194,7 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
             {t.total} <strong>{rs(view.total)}</strong>
           </div>
           <ul class="rows">
-            {view.customerIds.map((id) => {
+            {view.customerIds.slice(0, 5).map((id) => {
               const c = customer(id)
               if (!c) return null
               return (
@@ -202,7 +203,7 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
                   <span class="row-name">{customerName(c, lang)}</span>
                   <span class="row-amt due">{rs(c.balance)}</span>
                   <button
-                    class="icon-btn call"
+                    class="round-btn call"
                     aria-label={t.remind}
                     disabled={busy}
                     onClick={() => send(spoken.remind[lang](c.name))}
@@ -213,8 +214,23 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
               )
             })}
           </ul>
+          {owingCount > 5 && (
+            <button
+              class="btn see-all"
+              onClick={() => {
+                khataTab.value = 'customers'
+                screen.value = 'khata'
+              }}
+            >
+              <span>
+                {t.seeAll} ({owingCount})
+              </span>
+              <ArrowRightIcon size={20} />
+            </button>
+          )}
         </section>
       )
+    }
 
     case 'customer':
     case 'call': {

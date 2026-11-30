@@ -54,7 +54,7 @@ export function MicButton({ label }: { label: string }) {
       aria-label={label}
     >
       <span class="mic-ring" />
-      {listening ? <StopIcon size={72} /> : <MicIcon size={92} stroke-width={1.9} />}
+      {listening ? <StopIcon size={44} /> : <MicIcon size={52} stroke-width={2} />}
     </button>
   )
 }

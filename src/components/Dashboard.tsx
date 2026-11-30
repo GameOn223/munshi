@@ -66,7 +66,7 @@ export function Dashboard({ lang }: { lang: Lang }) {
                 <span class="row-name">{customerName(c, lang)}</span>
                 <span class="row-amt due">{rs(c.balance)}</span>
                 {!c.remindersOff && (
-                  <button class="icon-btn call" aria-label={`${t.remind} ${c.name}`} onClick={() => remind(c.name)}>
+                  <button class="round-btn call" aria-label={`${t.remind} ${c.name}`} onClick={() => remind(c.name)}>
                     <PhoneIcon size={22} />
                   </button>
                 )}
@@ -108,7 +108,7 @@ export function Dashboard({ lang }: { lang: Lang }) {
                     </span>
                     <span class="row-amt due">{rs(c.balance)}</span>
                     {late && !c.remindersOff && (
-                      <button class="icon-btn call" aria-label={`${t.remind} ${c.name}`} onClick={() => remind(c.name)}>
+                      <button class="round-btn call" aria-label={`${t.remind} ${c.name}`} onClick={() => remind(c.name)}>
                         <PhoneIcon size={22} />
                       </button>
                     )}
