@@ -1,0 +1,12 @@
+{
+  "name": "Munshi",
+  "short_name": "Munshi",
+  "description": "Voice bookkeeping for small shops in Hindi, Gujarati and English.",
+  "lang": "hi",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8ec",
+  "theme_color": "#7a1f1f",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

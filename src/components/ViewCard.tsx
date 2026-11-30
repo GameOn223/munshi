@@ -1,0 +1,321 @@
+import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
+import type { View } from '../shared/agent'
+import type { Lang } from '../shared/lang'
+import type { Entry } from '../shared/model'
+import { send } from '../lib/controller'
+import { customerName, fmt, itemName, rs, spoken, ui, unitLabel } from '../lib/i18n'
+import { phase, reply, shop } from '../lib/state'
+import { CheckIcon, PhoneIcon, SendIcon, XIcon } from './icons'
+
+const KIND_ICON: Record<string, string> = {
+  credit: '📕',
+  payment: '💵',
+  sale: '🛒',
+  expense: '💸',
+  stock: '📦',
+}
+
+function dateLabel(due: number, lang: Lang) {
+  return new Intl.DateTimeFormat(`${lang}-IN`, { day: 'numeric', month: 'short' }).format(new Date(due))
+}
+
+function useLookups() {
+  const s = shop.value
+  return {
+    customer: (id?: string) => s.customers.find((c) => c.id === id),
+    item: (id?: string) => s.items.find((i) => i.id === id),
+  }
+}
+
+export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
+  const t = ui[lang]
+  const text = reply.value
+  const busy = phase.value === 'thinking'
+  const { customer, item } = useLookups()
+
+  const said = text ? (
+    <p class="said">
+      <span class="said-icon" aria-hidden="true">
+        🧾
+      </span>
+      {text}
+    </p>
+  ) : null
+
+  switch (view.type) {
+    case 'confirm': {
+      const { op, stage, newCustomer } = view.pending
+      if (op.kind === 'stock') return said
+      const c = 'customerId' in op ? customer(op.customerId) : undefined
+      const it = 'itemId' in op ? item(op.itemId) : undefined
+      const name = c ? customerName(c, lang) : newCustomer
+      const kindLabel =
+        op.kind === 'credit' ? t.credit1 : op.kind === 'payment' ? t.payment : op.kind === 'sale' ? t.sale : t.expense
+      return (
+        <section class={`card confirm kind-${op.kind}`}>
+          <div class="card-top">
+            <span class="kind-icon" aria-hidden="true">
+              {KIND_ICON[op.kind]}
+            </span>
+            <span class="kind-label">{kindLabel}</span>
+            {newCustomer && <span class="badge new">{t.newCustomer}</span>}
+            {stage === 2 && <span class="badge warn">{t.sure}</span>}
+          </div>
+          {name && <div class="who">{name}</div>}
+          <div class="amount">{rs(op.amount)}</div>
+          {it && 'qty' in op && op.qty ? (
+            <div class="sub">
+              {it.icon} {fmt(op.qty)} {unitLabel(lang, it.unit)} {itemName(it, lang)}
+            </div>
+          ) : null}
+          {'note' in op && op.note ? <div class="sub">{op.note}</div> : null}
+          {said}
+          <div class="yes-no">
+            <button class="btn yes" disabled={busy} onClick={() => send(spoken.yes[lang])}>
+              <CheckIcon size={34} /> {t.yes}
+            </button>
+            <button class="btn no" disabled={busy} onClick={() => send(spoken.no[lang])}>
+              <XIcon size={34} /> {t.no}
+            </button>
+          </div>
+        </section>
+      )
+    }
+
+    case 'options':
+      return (
+        <section class="card">
+          {said}
+          <div class="options">
+            {view.options.map((o) => (
+              <button key={o} class="btn option" disabled={busy} onClick={() => send(o)}>
+                {o}
+              </button>
+            ))}
+          </div>
+        </section>
+      )
+
+    case 'amount':
+      return <AmountCard lang={lang} suggestion={view.suggestion} said={said} />
+
+    case 'saved':
+    case 'undone':
+      return <EntryCard entry={view.entry} undone={view.type === 'undone'} lang={lang} said={said} />
+
+    case 'summary': {
+      const s = view.summary
+      return (
+        <section class="card">
+          {said}
+          <div class="tiles">
+            <Tile label={t.sales} value={s.sales} tone="good" icon="🛒" />
+            <Tile label={t.expenses} value={s.expenses} tone="bad" icon="💸" />
+            <Tile label={t.credit} value={s.creditGiven} tone="warn" icon="📕" />
+            <Tile label={t.collected} value={s.collected} tone="good" icon="💵" />
+          </div>
+          <LowBadges ids={s.low.map((i) => i.id)} lang={lang} />
+        </section>
+      )
+    }
+
+    case 'dues':
+      return (
+        <section class="card">
+          {said}
+          <div class="total">
+            {t.total} <strong>{rs(view.total)}</strong>
+          </div>
+          <ul class="rows">
+            {view.customerIds.map((id) => {
+              const c = customer(id)
+              if (!c) return null
+              return (
+                <li key={id} class="row">
+                  <span class="avatar">{customerName(c, lang).charAt(0)}</span>
+                  <span class="row-name">{customerName(c, lang)}</span>
+                  <span class="row-amt due">{rs(c.balance)}</span>
+                  <button
+                    class="icon-btn call"
+                    aria-label={t.remind}
+                    disabled={busy}
+                    onClick={() => send(spoken.remind[lang](c.name))}
+                  >
+                    <PhoneIcon size={22} />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )
+
+    case 'customer':
+    case 'call': {
+      const c = customer(view.customerId)
+      if (!c) return said
+      return (
+        <section class="card">
+          {said}
+          <div class="person">
+            <span class="avatar big">{customerName(c, lang).charAt(0)}</span>
+            <div>
+              <div class="who">{customerName(c, lang)}</div>
+              <div class={`amount mid ${c.balance > 0 ? 'due' : ''}`}>{rs(c.balance)}</div>
+              {c.promise && (
+                <span class="badge ok">
+                  {t.promised}: {dateLabel(c.promise.due, lang)}
+                </span>
+              )}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    case 'stock':
+      return (
+        <section class="card">
+          {said}
+          {view.itemIds.length ? <ItemRows ids={view.itemIds} lang={lang} /> : <p class="muted">{t.allStocked}</p>}
+        </section>
+      )
+
+    default:
+      return said ? <section class="card plain">{said}</section> : null
+  }
+}
+
+function AmountCard({ lang, suggestion, said }: { lang: Lang; suggestion?: number; said: ComponentChildren }) {
+  const t = ui[lang]
+  const [value, setValue] = useState('')
+  const busy = phase.value === 'thinking'
+  return (
+    <section class="card">
+      {said}
+      {suggestion ? (
+        <button class="btn option" disabled={busy} onClick={() => send(`₹${suggestion}`)}>
+          {rs(suggestion)}
+        </button>
+      ) : null}
+      <form
+        class="amount-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (value) void send(`₹${value}`)
+        }}
+      >
+        <span class="rupee">₹</span>
+        <input
+          inputMode="numeric"
+          pattern="[0-9]*"
+          aria-label={t.amountQ}
+          placeholder={t.amountQ}
+          value={value}
+          onInput={(e) => setValue((e.target as HTMLInputElement).value.replace(/[^0-9.]/g, ''))}
+        />
+        <button class="icon-btn send" disabled={!value || busy} aria-label={t.send}>
+          <SendIcon size={24} />
+        </button>
+      </form>
+    </section>
+  )
+}
+
+function EntryCard({
+  entry,
+  undone,
+  lang,
+  said,
+}: {
+  entry: Entry
+  undone: boolean
+  lang: Lang
+  said: ComponentChildren
+}) {
+  const t = ui[lang]
+  const { customer, item } = useLookups()
+  const c = customer(entry.customerId)
+  const it = item(entry.itemId)
+  return (
+    <section class={`card entry ${undone ? 'undone' : 'saved'}`}>
+      <div class="card-top">
+        <span class="kind-icon" aria-hidden="true">
+          {undone ? '↩️' : '✅'}
+        </span>
+        <span class="kind-label">{undone ? t.undone : t.saved}</span>
+        <span class="badge">{KIND_ICON[entry.kind]}</span>
+      </div>
+      {c && <div class="who">{customerName(c, lang)}</div>}
+      {entry.amount > 0 && <div class={`amount ${undone ? 'struck' : ''}`}>{rs(entry.amount)}</div>}
+      {c && !undone && (
+        <div class="sub">
+          {t.due}: <strong class={c.balance > 0 ? 'due' : ''}>{rs(c.balance)}</strong>
+        </div>
+      )}
+      {it && (
+        <div class="sub">
+          {it.icon} {itemName(it, lang)}: {fmt(it.stock)} {unitLabel(lang, it.unit)} {t.left}
+          {(it.flaggedLow || it.stock <= it.lowAt) && <span class="badge low">{t.low}</span>}
+        </div>
+      )}
+      {said}
+    </section>
+  )
+}
+
+function Tile({ label, value, tone, icon }: { label: string; value: number; tone: string; icon: string }) {
+  return (
+    <div class={`tile ${tone}`}>
+      <span class="tile-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span class="tile-value">{rs(value)}</span>
+      <span class="tile-label">{label}</span>
+    </div>
+  )
+}
+
+function LowBadges({ ids, lang }: { ids: string[]; lang: Lang }) {
+  const { item } = useLookups()
+  if (!ids.length) return null
+  return (
+    <div class="low-list">
+      {ids.map((id) => {
+        const it = item(id)
+        return it ? (
+          <span key={id} class="badge low big">
+            {it.icon} {itemName(it, lang)} · {fmt(it.stock)} {unitLabel(lang, it.unit)}
+          </span>
+        ) : null
+      })}
+    </div>
+  )
+}
+
+export function ItemRows({ ids, lang }: { ids: string[]; lang: Lang }) {
+  const t = ui[lang]
+  const { item } = useLookups()
+  return (
+    <ul class="rows">
+      {ids.map((id) => {
+        const it = item(id)
+        if (!it) return null
+        const low = it.flaggedLow || it.stock <= it.lowAt
+        return (
+          <li key={id} class="row">
+            <span class="item-icon" aria-hidden="true">
+              {it.icon}
+            </span>
+            <span class="row-name">{itemName(it, lang)}</span>
+            <span class="row-amt">
+              {fmt(it.stock)} {unitLabel(lang, it.unit)}
+            </span>
+            {low && <span class="badge low">{t.low}</span>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
