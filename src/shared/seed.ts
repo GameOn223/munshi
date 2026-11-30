@@ -27,20 +27,68 @@ export function seedShop(now = Date.now()): Shop {
   const today = startOfDay(now)
   const hour = 3_600_000
   const at = (h: number) => Math.min(now - 60_000, today + h * hour)
-  const entries: Entry[] = [
-    { id: 'seed_1', kind: 'sale', at: at(8.5), amount: 120, itemId: 'i_doodh', qty: 2, before: { stock: 22 } },
-    { id: 'seed_2', kind: 'sale', at: at(9.2), amount: 90, itemId: 'i_cheeni', qty: 2, before: { stock: 14 } },
-    { id: 'seed_3', kind: 'payment', at: at(10), amount: 200, customerId: 'c_sunita', before: { balance: 450 } },
-    { id: 'seed_4', kind: 'sale', at: at(10.5), amount: 350, note: 'counter', before: {} },
-    { id: 'seed_5', kind: 'expense', at: at(11), amount: 150, note: 'chai, delivery', before: {} },
-  ]
+  const ago = (days: number, h: number) => today - days * 86_400_000 + h * hour
+  const entries: Entry[] = [...history(ago)]
+  entries.push(
+    { id: 'seed_1', kind: 'sale', at: at(8.5), amount: 120, itemId: 'i_doodh', qty: 2, before: { stock: 22 }, delta: { stock: -2 } },
+    { id: 'seed_2', kind: 'sale', at: at(9.2), amount: 90, itemId: 'i_cheeni', qty: 2, before: { stock: 14 }, delta: { stock: -2 } },
+    { id: 'seed_3', kind: 'payment', at: at(10), amount: 200, customerId: 'c_sunita', before: { balance: 450 }, delta: { balance: -200 } },
+    { id: 'seed_4', kind: 'sale', at: at(10.5), amount: 350, note: 'counter', before: {}, delta: {} },
+    { id: 'seed_5', kind: 'expense', at: at(11), amount: 150, note: 'chai, delivery', before: {}, delta: {} },
+  )
   return {
     version: 1,
     name: 'Sharma Store',
-    customers: structuredClone(customers),
+    // One promise overdue and one coming up, so the dashboard shows both cases.
+    customers: structuredClone(customers).map((c) =>
+      c.id === 'c_mahesh'
+        ? { ...c, promise: { due: today - 86_400_000, at: today - 3 * 86_400_000 } }
+        : c.id === 'c_rakesh'
+          ? { ...c, promise: { due: today + 2 * 86_400_000, at: today - 86_400_000 } }
+          : c,
+    ),
     items: structuredClone(items),
     entries,
   }
+}
+
+/** The previous six days, so the dashboard has a week to show. Balances above already include these. */
+function history(ago: (days: number, hour: number) => number): Entry[] {
+  const sales: [number, number[]][] = [
+    [6, [640, 820, 380]],
+    [5, [910, 760, 540]],
+    [4, [480, 650, 400]],
+    [3, [1120, 700, 660]],
+    [2, [830, 590, 540]],
+    [1, [960, 720, 440]],
+  ]
+  const out: Entry[] = []
+  for (const [day, amounts] of sales) {
+    amounts.forEach((amount, k) => {
+      out.push({ id: `seed_d${day}_s${k}`, kind: 'sale', at: ago(day, 9 + k * 3.5), amount, note: 'counter', before: {}, delta: {} })
+    })
+  }
+  const credit = (id: string, day: number, customerId: string, amount: number): Entry => ({
+    id, kind: 'credit', at: ago(day, 12), amount, customerId, before: {}, delta: { balance: amount },
+  })
+  const payment = (id: string, day: number, customerId: string, amount: number): Entry => ({
+    id, kind: 'payment', at: ago(day, 17), amount, customerId, before: {}, delta: { balance: -amount },
+  })
+  const expense = (id: string, day: number, amount: number, note: string): Entry => ({
+    id, kind: 'expense', at: ago(day, 19), amount, note, before: {}, delta: {},
+  })
+  out.push(
+    credit('seed_c1', 5, 'c_mahesh', 900),
+    expense('seed_x1', 5, 1200, 'dukaan bhada'),
+    payment('seed_p1', 4, 'c_rakesh', 500),
+    credit('seed_c2', 3, 'c_rakesh', 600),
+    expense('seed_x2', 3, 450, 'bijli bill'),
+    credit('seed_c3', 2, 'c_priya', 350),
+    credit('seed_c4', 1, 'c_ramesh', 400),
+    payment('seed_p2', 1, 'c_mahesh', 300),
+    expense('seed_x3', 1, 200, 'transport'),
+  )
+  return out.sort((a, b) => a.at - b.at)
 }
 
 export function startOfDay(t: number) {

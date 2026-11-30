@@ -37,8 +37,10 @@ export interface Entry {
   itemId?: string
   qty?: number
   note?: string
-  /** Snapshot of what this entry changed, so undo is exact. */
+  /** Values just before this entry, shown in history and used for the low flag. */
   before: { balance?: number; stock?: number; flaggedLow?: boolean }
+  /** Exactly what this entry changed, so it can be deleted or edited later. */
+  delta?: { balance?: number; stock?: number }
 }
 
 export interface Shop {

@@ -17,6 +17,7 @@ export type Op =
   | { kind: 'stock'; itemId: string; mode: StockMode; qty?: number }
 
 export const BIG_AMOUNT = 5000
+const DAY = 86_400_000
 
 export function isMoney(op: Op): op is Exclude<Op, { kind: 'stock' }> {
   return op.kind !== 'stock'
@@ -24,7 +25,7 @@ export function isMoney(op: Op): op is Exclude<Op, { kind: 'stock' }> {
 
 export function apply(shop: Shop, op: Op, now = Date.now()): { shop: Shop; entry: Entry } {
   const next: Shop = { ...shop, customers: [...shop.customers], items: [...shop.items] }
-  const entry: Entry = { id: uid(), kind: op.kind, at: now, amount: 0, before: {} }
+  const entry: Entry = { id: uid(), kind: op.kind, at: now, amount: 0, before: {}, delta: {} }
 
   if (op.kind === 'credit' || op.kind === 'payment') {
     let customer = op.customerId ? next.customers.find((c) => c.id === op.customerId) : undefined
@@ -40,6 +41,7 @@ export function apply(shop: Shop, op: Op, now = Date.now()): { shop: Shop; entry
       balance: round(customer.balance + delta),
       promise: op.kind === 'payment' ? undefined : customer.promise,
     }
+    entry.delta!.balance = delta
     entry.customerId = customer.id
     entry.amount = op.amount
     if (op.kind === 'credit' && op.itemId && op.qty) {
@@ -70,6 +72,7 @@ export function apply(shop: Shop, op: Op, now = Date.now()): { shop: Shop; entry
     } else if (stock > item.lowAt) {
       flaggedLow = false
     }
+    entry.delta!.stock = round(stock - item.stock)
     next.items[i] = { ...item, stock: round(stock), flaggedLow }
   }
 
@@ -81,34 +84,81 @@ function takeStock(shop: Shop, entry: Entry, itemId: string, qty: number) {
   const i = shop.items.findIndex((it) => it.id === itemId)
   if (i < 0) return
   const item = shop.items[i]
+  const stock = round(Math.max(0, item.stock - qty))
   entry.itemId = item.id
   entry.qty = qty
   entry.before.stock = item.stock
-  shop.items[i] = { ...item, stock: round(Math.max(0, item.stock - qty)) }
+  entry.delta = { ...entry.delta, stock: round(stock - item.stock) }
+  shop.items[i] = { ...item, stock }
+}
+
+/** What an entry changed. Older saved entries have no delta, so rebuild it. */
+function deltaOf(e: Entry): { balance?: number; stock?: number } {
+  if (e.delta) return e.delta
+  if (e.kind === 'credit') return { balance: e.amount, stock: e.qty ? -e.qty : undefined }
+  if (e.kind === 'payment') return { balance: -e.amount }
+  if (e.kind === 'sale') return { stock: e.qty ? -e.qty : undefined }
+  return {}
+}
+
+/** Remove any entry and reverse exactly what it changed. */
+export function deleteEntry(shop: Shop, id: string): { shop: Shop; entry: Entry } | null {
+  const idx = shop.entries.findIndex((e) => e.id === id)
+  if (idx < 0) return null
+  const entry = shop.entries[idx]
+  const d = deltaOf(entry)
+  const isLast = idx === shop.entries.length - 1
+  const next: Shop = {
+    ...shop,
+    entries: shop.entries.filter((e) => e.id !== id),
+    customers: shop.customers.map((c) =>
+      c.id === entry.customerId && d.balance ? { ...c, balance: round(c.balance - d.balance) } : c,
+    ),
+    items: shop.items.map((it) => {
+      if (it.id !== entry.itemId) return it
+      const stock = d.stock ? round(Math.max(0, it.stock - d.stock)) : it.stock
+      // Only the latest stock entry knows what the low flag was before it.
+      const flaggedLow = entry.kind === 'stock' && isLast ? entry.before.flaggedLow : it.flaggedLow
+      return { ...it, stock, flaggedLow }
+    }),
+  }
+  return { shop: next, entry }
+}
+
+/** Replace an entry in place, keeping its id, time and position. */
+export function editEntry(shop: Shop, id: string, op: Op): { shop: Shop; entry: Entry } {
+  const idx = shop.entries.findIndex((e) => e.id === id)
+  if (idx < 0) throw new Error('Entry not found')
+  const old = shop.entries[idx]
+  const removed = deleteEntry(shop, id)!.shop
+  const { shop: applied, entry } = apply(removed, op, old.at)
+  const fresh: Entry = { ...entry, id: old.id }
+  const entries = applied.entries.slice(0, -1)
+  entries.splice(idx, 0, fresh)
+  return { shop: { ...applied, entries }, entry: fresh }
+}
+
+/** The op that would recreate an entry, for prefilling the edit form. */
+export function entryToOp(e: Entry): Op {
+  switch (e.kind) {
+    case 'credit':
+    case 'payment':
+      return { kind: e.kind, amount: e.amount, customerId: e.customerId, itemId: e.itemId, qty: e.qty }
+    case 'sale':
+      return { kind: 'sale', amount: e.amount, itemId: e.itemId, qty: e.qty }
+    case 'expense':
+      return { kind: 'expense', amount: e.amount, note: e.note }
+    case 'stock': {
+      const change = deltaOf(e).stock ?? 0
+      return { kind: 'stock', itemId: e.itemId ?? '', mode: change < 0 ? 'remove' : 'add', qty: Math.abs(change) }
+    }
+  }
 }
 
 export function undoLast(shop: Shop): { shop: Shop; entry: Entry } | null {
   const entry = shop.entries.at(-1)
   if (!entry || entry.id.startsWith('seed_')) return null
-  const next: Shop = {
-    ...shop,
-    entries: shop.entries.slice(0, -1),
-    customers: shop.customers.map((c) =>
-      c.id === entry.customerId && entry.before.balance !== undefined
-        ? { ...c, balance: entry.before.balance }
-        : c,
-    ),
-    items: shop.items.map((it) =>
-      it.id === entry.itemId && entry.before.stock !== undefined
-        ? {
-            ...it,
-            stock: entry.before.stock,
-            flaggedLow: entry.kind === 'stock' ? entry.before.flaggedLow : it.flaggedLow,
-          }
-        : it,
-    ),
-  }
-  return { shop: next, entry }
+  return deleteEntry(shop, entry.id)
 }
 
 export function newCustomer(name: string): Customer {
@@ -133,18 +183,45 @@ export interface DaySummary {
   low: Item[]
 }
 
-export function summary(shop: Shop, now = Date.now(), dayStart = startOfDay(now)): DaySummary {
-  const today = shop.entries.filter((e) => e.at >= dayStart && e.at <= now + 60_000)
+function totals(entries: Entry[]) {
   const sum = (kind: Entry['kind']) =>
-    round(today.filter((e) => e.kind === kind).reduce((s, e) => s + e.amount, 0))
+    round(entries.filter((e) => e.kind === kind).reduce((s, e) => s + e.amount, 0))
   return {
     sales: sum('sale'),
     creditGiven: sum('credit'),
     collected: sum('payment'),
     expenses: sum('expense'),
-    entries: today.length,
-    low: lowStock(shop),
+    entries: entries.length,
   }
+}
+
+export function summary(shop: Shop, now = Date.now(), dayStart = startOfDay(now)): DaySummary {
+  const today = shop.entries.filter((e) => e.at >= dayStart && e.at <= now + 60_000)
+  return { ...totals(today), low: lowStock(shop) }
+}
+
+export interface DayPoint {
+  day: number
+  sales: number
+  creditGiven: number
+  collected: number
+  expenses: number
+}
+
+/** One point per day for the last `days` days, oldest first, today last. */
+export function dailySeries(shop: Shop, days: number, now = Date.now(), dayStart = startOfDay(now)): DayPoint[] {
+  return Array.from({ length: days }, (_, k) => {
+    const from = dayStart - (days - 1 - k) * DAY
+    const { sales, creditGiven, collected, expenses } = totals(
+      shop.entries.filter((e) => e.at >= from && e.at < from + DAY),
+    )
+    return { day: from, sales, creditGiven, collected, expenses }
+  })
+}
+
+export function periodSummary(shop: Shop, days: number, now = Date.now(), dayStart = startOfDay(now)) {
+  const from = dayStart - (days - 1) * DAY
+  return totals(shop.entries.filter((e) => e.at >= from && e.at <= now + 60_000))
 }
 
 export function lowStock(shop: Shop): Item[] {
