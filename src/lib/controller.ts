@@ -1,10 +1,10 @@
 // Runs the conversation: capture speech, ask the agent, replay its changes,
 // speak its reply, and listen again when it asked a question.
 
-import { snapshot, type AgentResponse } from '../shared/agent'
+import type { AgentResponse } from '../shared/agent'
 import type { Lang } from '../shared/lang'
-import { applyMutation, type Mutation } from '../shared/ledger'
 import { startOfDay } from '../shared/seed'
+import { setServerShop } from './account'
 import { ApiError, askAgent, checkHealth } from './api'
 import { fixed, GREETING } from './i18n'
 import { listen, preferRecorder, type Listening, type ListenError } from './speech'
@@ -40,10 +40,9 @@ function hintWords() {
   return [...shop.value.customers.map((c) => c.name), ...shop.value.items.map((i) => i.name)].join(', ')
 }
 
-function applyAll(mutations: Mutation[]) {
-  if (!mutations.length) return
-  const now = Date.now()
-  shop.value = mutations.reduce((s, m) => applyMutation(s, m, now), shop.value)
+/** The server saved this turn; its copy is the truth. */
+function adopt(res: AgentResponse) {
+  setServerShop(res.shop, res.version)
 }
 
 function remember(user: string, assistant: string) {
@@ -55,56 +54,30 @@ function errorLine(err: unknown, l: Lang) {
   if (err instanceof ApiError) {
     if (err.kind === 'offline') return fixed.offline[l]
     if (err.kind === 'busy') return fixed.busy[l]
+    if (err.kind === 'nokey') return fixed.noKey[l]
+    if (err.kind === 'signedout') return fixed.signedOut[l]
+    if (err.kind === 'conflict') return fixed.conflict[l]
   }
   return fixed.serverDown[l]
 }
 
+/** When the owner started the current sentence; the server times entries from it. */
+let utteranceStart = 0
+
 async function agentTurn(text: string, alternatives: string[] = []): Promise<AgentResponse | null> {
   const l = lang.value
   if (!l) return null
-  const dayStart = startOfDay(Date.now())
   return askAgent({
     mode: 'owner',
     text,
     alternatives,
     lang: l,
-    shop: snapshot(shop.value, dayStart),
     pending: pending.value,
     history: history.slice(-8),
-    dayStart,
+    dayStart: startOfDay(Date.now()),
     now: Date.now(),
+    startedAt: utteranceStart || Date.now(),
   })
-}
-
-// Accuracy tracking: when did the entry being confirmed start, and was it changed?
-let utteranceStart = 0
-let pendingSince = 0
-let pendingCorrected = false
-
-const opKey = (p: typeof pending.value) => (p ? JSON.stringify({ ...p.op }) : '')
-
-/** Tag money entries saved this turn with how they were made. */
-function trackAccuracy(before: typeof pending.value, after: typeof pending.value, newIds: string[]) {
-  const now = Date.now()
-  if (!before && after) {
-    pendingSince = utteranceStart || now
-    pendingCorrected = false
-  } else if (before && after && opKey(before) !== opKey(after)) {
-    pendingCorrected = true
-  }
-  const savedFromPending = before && !after && newIds.length
-  if (savedFromPending) {
-    const meta = { via: 'voice' as const, ms: now - (pendingSince || now), firstTry: !pendingCorrected }
-    shop.value = {
-      ...shop.value,
-      entries: shop.value.entries.map((e) =>
-        newIds.includes(e.id) && e.kind !== 'stock' ? { ...e, meta } : e,
-      ),
-    }
-  } else if (before && !after) {
-    // Read back and refused: count it against first-time accuracy.
-    shop.value = { ...shop.value, cancels: [...(shop.value.cancels ?? []), now].slice(-200) }
-  }
 }
 
 /** Send what the owner said (or tapped, or typed) to Munshi. */
@@ -118,16 +91,12 @@ export async function send(text: string, alternatives: string[] = []) {
   screen.value = 'home'
   transcript.value = clean
   phase.value = 'thinking'
-  if (!pending.value) utteranceStart = utteranceStart || Date.now()
+  utteranceStart = utteranceStart || Date.now()
   try {
     const res = await agentTurn(clean, alternatives)
-    if (!res) return
-    const before = pending.value
-    const known = new Set(shop.value.entries.map((e) => e.id))
-    applyAll(res.mutations)
-    const newIds = shop.value.entries.filter((e) => !known.has(e.id)).map((e) => e.id)
-    trackAccuracy(before, res.pending, newIds)
     utteranceStart = 0
+    if (!res) return
+    adopt(res)
     pending.value = res.pending
     reply.value = res.reply
     view.value = res.view
@@ -264,20 +233,18 @@ async function callTurn(customerText: string) {
   if (!c || !l) return
   patchCall({ status: 'thinking' })
   try {
-    const dayStart = startOfDay(Date.now())
     const res = await askAgent({
       mode: 'call',
       text: customerText,
       lang: l,
-      shop: snapshot(shop.value, dayStart),
       pending: null,
       history: c.history,
-      dayStart,
+      dayStart: startOfDay(Date.now()),
       now: Date.now(),
       callCustomerId: c.customerId,
     })
     if (call.value?.customerId !== c.customerId) return
-    applyAll(res.mutations)
+    adopt(res)
     const turns = [
       ...call.value.history,
       { role: 'user' as const, text: customerText || '(picked up)' },

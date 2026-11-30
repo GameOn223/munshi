@@ -11,6 +11,10 @@ export interface Pending {
   stage: 1 | 2
   /** Display name when this entry creates a new customer. */
   newCustomer?: string
+  /** When the owner started saying this entry, for the accuracy card. */
+  startedAt?: number
+  /** True once the owner corrected the read-back. */
+  corrected?: boolean
 }
 
 /** Changes the server made while running tools; the phone replays them on its copy. */
@@ -39,17 +43,19 @@ export interface Turn {
   text: string
 }
 
+/** The shop is loaded from the database by the server, never sent by the phone. */
 export interface AgentRequest {
   mode: 'owner' | 'call'
   text: string
   alternatives?: string[]
   lang: Lang
-  shop: Shop
   pending: Pending | null
   history: Turn[]
   /** Local midnight on the phone, so "today" matches the owner's clock. */
   dayStart: number
   now: number
+  /** When the owner started speaking this sentence. */
+  startedAt?: number
   callCustomerId?: string
 }
 
@@ -61,6 +67,9 @@ export interface AgentResponse {
   /** True when Munshi asked something and should listen right away. */
   expectReply: boolean
   call?: { ended: boolean; outcome?: CallOutcome; ownerReport?: string }
+  /** The saved shop after this turn, straight from the database. */
+  shop: Shop
+  version: number
 }
 
 /** Keep the snapshot small: the last month of entries plus the latest one for undo. */

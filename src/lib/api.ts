@@ -1,9 +1,11 @@
 import type { AgentRequest, AgentResponse } from '../shared/agent'
 import type { Lang } from '../shared/lang'
 
+export type ApiErrorKind = 'offline' | 'server' | 'busy' | 'nokey' | 'signedout' | 'conflict'
+
 export class ApiError extends Error {
-  kind: 'offline' | 'server' | 'busy'
-  constructor(kind: 'offline' | 'server' | 'busy') {
+  kind: ApiErrorKind
+  constructor(kind: ApiErrorKind) {
     super(kind)
     this.kind = kind
   }
@@ -23,6 +25,10 @@ export async function askAgent(body: AgentRequest): Promise<AgentResponse> {
     throw new ApiError('offline')
   }
   if (res.status === 429) throw new ApiError('busy')
+  // 503 from the agent means no language model key is configured on the server.
+  if (res.status === 503) throw new ApiError('nokey')
+  if (res.status === 401) throw new ApiError('signedout')
+  if (res.status === 409) throw new ApiError('conflict')
   if (!res.ok) throw new ApiError('server')
   const data = (await res.json()) as AgentResponse
   return {
@@ -31,6 +37,8 @@ export async function askAgent(body: AgentRequest): Promise<AgentResponse> {
     pending: data.pending ?? null,
     view: data.view ?? { type: 'none' },
     expectReply: Boolean(data.expectReply),
+    shop: data.shop,
+    version: data.version,
     call: data.call,
   }
 }
