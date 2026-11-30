@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import type { Lang } from '../shared/lang'
-import { accountsAvailable, enterDemo, exitDemo, login, logout, signup, syncState, type AuthError } from '../lib/account'
+import { enterDemo, exitDemo, login, logout, signup, storage, syncState, type AuthError } from '../lib/account'
 import { account, mode, overlay, shop } from '../lib/state'
 import { Logo, Wordmark } from './Logo'
 import { Sheet } from './Sheets'
@@ -12,7 +12,7 @@ export const authText = {
     newAccount: 'New account',
     login: 'Log in',
     demo: 'Try the demo',
-    demoHint: 'Sharma Store with sample entries, saved only on this phone',
+    demoHint: 'Sharma Store with sample entries, kept for 7 days',
     phone: 'Mobile number',
     pin: '4-digit PIN',
     pinHint: 'Like an ATM PIN. Remember it.',
@@ -21,15 +21,15 @@ export const authText = {
     create: 'Create account',
     enter: 'Log in',
     back: 'Back',
-    noAccounts: "Accounts aren't set up on this server yet. You can still try the demo.",
+    memoryNote: 'Temporary storage: data resets when the server restarts.',
     profile: 'Profile',
     logout: 'Log out',
     exitDemo: 'Exit demo',
-    demoMode: 'Demo mode. Entries stay only on this phone.',
+    demoMode: 'Demo mode. This sample shop is deleted after 7 days.',
     saved: 'Saved to your account',
     saving: 'Saving…',
-    offline: 'Offline. Will save when internet is back.',
-    error: "Couldn't save. Will try again.",
+    offline: 'No internet. Changes need internet to save.',
+    error: "Couldn't save the last change.",
     errors: {
       bad_phone: 'Enter a 10-digit mobile number',
       bad_pin: 'PIN must be 4 digits',
@@ -48,7 +48,7 @@ export const authText = {
     newAccount: 'नया खाता बनाएँ',
     login: 'लॉग इन करें',
     demo: 'डेमो देखें',
-    demoHint: 'शर्मा स्टोर, नमूने के हिसाब के साथ। सिर्फ़ इसी फ़ोन पर',
+    demoHint: 'शर्मा स्टोर, नमूने के हिसाब के साथ। 7 दिन तक रहेगा',
     phone: 'मोबाइल नंबर',
     pin: '4 अंकों का PIN',
     pinHint: 'ATM PIN जैसा। याद रखिए।',
@@ -57,15 +57,15 @@ export const authText = {
     create: 'खाता बनाएँ',
     enter: 'लॉग इन',
     back: 'वापस',
-    noAccounts: 'इस सर्वर पर अभी खाते चालू नहीं हैं। डेमो देख सकते हैं।',
+    memoryNote: 'अस्थायी स्टोरेज: सर्वर दोबारा चालू होने पर डेटा मिट जाएगा।',
     profile: 'प्रोफ़ाइल',
     logout: 'लॉग आउट',
     exitDemo: 'डेमो बंद करें',
-    demoMode: 'डेमो चल रहा है। एंट्री सिर्फ़ इसी फ़ोन पर रहेंगी।',
+    demoMode: 'डेमो चल रहा है। यह नमूना दुकान 7 दिन बाद हट जाएगी।',
     saved: 'खाते में सेव है',
     saving: 'सेव हो रहा है…',
-    offline: 'इंटरनेट नहीं है। आने पर सेव होगा।',
-    error: 'सेव नहीं हुआ। फिर कोशिश होगी।',
+    offline: 'इंटरनेट नहीं है। सेव के लिए इंटरनेट चाहिए।',
+    error: 'पिछला बदलाव सेव नहीं हुआ।',
     errors: {
       bad_phone: '10 अंकों का मोबाइल नंबर लिखिए',
       bad_pin: 'PIN 4 अंकों का होना चाहिए',
@@ -84,7 +84,7 @@ export const authText = {
     newAccount: 'નવું ખાતું બનાવો',
     login: 'લોગ ઇન કરો',
     demo: 'ડેમો જુઓ',
-    demoHint: 'શર્મા સ્ટોર, નમૂનાના હિસાબ સાથે. ફક્ત આ ફોન પર',
+    demoHint: 'શર્મા સ્ટોર, નમૂનાના હિસાબ સાથે. 7 દિવસ રહેશે',
     phone: 'મોબાઇલ નંબર',
     pin: '4 આંકડાનો PIN',
     pinHint: 'ATM PIN જેવો. યાદ રાખો.',
@@ -93,15 +93,15 @@ export const authText = {
     create: 'ખાતું બનાવો',
     enter: 'લોગ ઇન',
     back: 'પાછા',
-    noAccounts: 'આ સર્વર પર હજી ખાતાં ચાલુ નથી. ડેમો જોઈ શકો છો.',
+    memoryNote: 'કામચલાઉ સ્ટોરેજ: સર્વર ફરી ચાલુ થાય ત્યારે ડેટા ભૂંસાઈ જશે.',
     profile: 'પ્રોફાઇલ',
     logout: 'લોગ આઉટ',
     exitDemo: 'ડેમો બંધ કરો',
-    demoMode: 'ડેમો ચાલુ છે. એન્ટ્રી ફક્ત આ ફોન પર રહેશે.',
+    demoMode: 'ડેમો ચાલુ છે. આ નમૂના દુકાન 7 દિવસ પછી નીકળી જશે.',
     saved: 'ખાતામાં સેવ છે',
     saving: 'સેવ થાય છે…',
-    offline: 'ઇન્ટરનેટ નથી. આવશે ત્યારે સેવ થશે.',
-    error: 'સેવ ન થયું. ફરી પ્રયત્ન થશે.',
+    offline: 'ઇન્ટરનેટ નથી. સેવ માટે ઇન્ટરનેટ જોઈએ.',
+    error: 'છેલ્લો ફેરફાર સેવ ન થયો.',
     errors: {
       bad_phone: '10 આંકડાનો મોબાઇલ નંબર લખો',
       bad_pin: 'PIN 4 આંકડાનો હોવો જોઈએ',
@@ -128,7 +128,7 @@ export function Auth({ lang }: { lang: Lang }) {
   const [shopName, setShopName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const available = accountsAvailable.value !== false
+  const temporary = storage.value === 'memory'
 
   const show = (code: AuthError, attemptsLeft?: number) =>
     setError(t.errors[code].replace('{n}', String(attemptsLeft ?? '')))
@@ -157,22 +157,33 @@ export function Auth({ lang }: { lang: Lang }) {
         </h1>
         <p class="auth-title">{t.title}</p>
         <div class="auth-choices">
-          {available && (
-            <>
-              <button class="btn auth-primary" onClick={() => setStep('signup')}>
-                ✨ {t.newAccount}
-              </button>
-              <button class="btn auth-secondary" onClick={() => setStep('login')}>
-                🔑 {t.login}
-              </button>
-            </>
-          )}
-          <button class="btn auth-demo" onClick={enterDemo}>
-            <span>🏪 {t.demo}</span>
+          <button class="btn auth-primary" onClick={() => setStep('signup')}>
+            ✨ {t.newAccount}
+          </button>
+          <button class="btn auth-secondary" onClick={() => setStep('login')}>
+            🔑 {t.login}
+          </button>
+          <button
+            class="btn auth-demo"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              setError('')
+              const r = await enterDemo()
+              setBusy(false)
+              if (r.error) show(r.error)
+            }}
+          >
+            <span>🏪 {busy ? '…' : t.demo}</span>
             <small>{t.demoHint}</small>
           </button>
         </div>
-        {!available && <p class="auth-note">{t.noAccounts}</p>}
+        {error && (
+          <p class="auth-error" role="alert">
+            {error}
+          </p>
+        )}
+        {temporary && <p class="auth-note">{t.memoryNote}</p>}
       </main>
     )
   }
@@ -262,7 +273,7 @@ export function AccountSheet({ lang }: { lang: Lang }) {
           class="btn auth-secondary wide"
           onClick={() => {
             close()
-            exitDemo()
+            void exitDemo()
           }}
         >
           {t.exitDemo}

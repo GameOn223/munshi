@@ -1,26 +1,21 @@
-// Accounts and cloud backup. The phone stays the working copy (fast, works
-// offline); every change is pushed to the account a moment later, and a newer
-// copy from another phone is pulled in when this one has nothing unsaved.
+// Sessions and saving. The server's database is the only real copy of the
+// khata: this module asks it who we are, sends every change to it, and shows
+// whatever it saved.
 
-import { effect, signal } from '@preact/signals'
+import { signal } from '@preact/signals'
+import { applyMutation, type Mutation } from '../shared/ledger'
 import type { Shop } from '../shared/model'
-import { emptyShop, seedShop } from '../shared/seed'
-import {
-  account,
-  clearConversation,
-  DEMO_KEY,
-  isShop,
-  mode,
-  shop,
-  shopStorageKey,
-  useShopStorage,
-  type AccountInfo,
-} from './state'
+import { emptyShop } from '../shared/seed'
+import { account, clearConversation, isShop, lang, loaded, mode, shop, showToast, type AccountInfo } from './state'
 
 export type SyncState = 'idle' | 'saving' | 'saved' | 'offline' | 'error'
 export const syncState = signal<SyncState>('idle')
-/** null until we know whether this server has accounts set up. */
-export const accountsAvailable = signal<boolean | null>(null)
+/** Where the server keeps data. 'memory' means it is lost when the server restarts. */
+export const storage = signal<'postgres' | 'memory' | null>(null)
+
+function noteStorage(data: { storage?: unknown }) {
+  if (data.storage === 'postgres' || data.storage === 'memory') storage.value = data.storage
+}
 
 export type AuthError =
   | 'bad_phone'
@@ -34,191 +29,86 @@ export type AuthError =
   | 'network'
   | 'generic'
 
-const baseKey = (phone: string) => `munshi.base.u.${phone}`
-const dirtyKey = (phone: string) => `munshi.dirty.u.${phone}`
+interface SessionPayload {
+  kind: 'user' | 'demo'
+  user?: AccountInfo
+  shop: Shop
+  version: number
+}
 
-let baseVersion = 0
-let dirty = false
-let quiet = false
-let lastSeen: Shop | null = null
-let timer: ReturnType<typeof setTimeout> | undefined
-let pushing = false
+let version = 0
+let queue: Promise<unknown> = Promise.resolve()
+
+const SAVE_FAILED = {
+  en: "Couldn't save. Check the internet and try again.",
+  hi: 'सेव नहीं हुआ। इंटरनेट देखकर फिर कोशिश कीजिए।',
+  gu: 'સેવ ન થયું. ઇન્ટરનેટ જોઈને ફરી પ્રયત્ન કરો.',
+}
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
-function store(key: string, value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, value)
-  } catch {
-    /* ignore */
-  }
-}
-
-function loadSyncMeta(phone: string) {
-  try {
-    baseVersion = Number(localStorage.getItem(baseKey(phone)) ?? 0) || 0
-    dirty = localStorage.getItem(dirtyKey(phone)) === '1'
-  } catch {
-    baseVersion = 0
-    dirty = false
-  }
-}
-
-function setDirty(v: boolean) {
-  dirty = v
-  const phone = account.value?.phone
-  if (phone) store(dirtyKey(phone), v ? '1' : null)
-}
-
-function setBase(v: number) {
-  baseVersion = v
-  const phone = account.value?.phone
-  if (phone) store(baseKey(phone), String(v))
-}
-
-/** Change the shop without it counting as an owner edit. */
-function silently(fn: () => void) {
-  quiet = true
-  try {
-    fn()
-  } finally {
-    lastSeen = shop.peek()
-    quiet = false
-  }
-}
-
-// Any owner change in account mode gets queued for upload.
-effect(() => {
-  const s = shop.value
-  if (quiet || s === lastSeen) return
-  lastSeen = s
-  if (mode.peek() !== 'account' || !account.peek()) return
-  setDirty(true)
-  schedulePush()
-})
-
-function schedulePush(delay = 1500) {
-  clearTimeout(timer)
-  timer = setTimeout(() => void push(), delay)
-}
-
-async function push(force = false): Promise<void> {
-  if (!account.value || pushing) return
-  if (isOffline()) {
-    syncState.value = 'offline'
-    return
-  }
-  pushing = true
-  syncState.value = 'saving'
-  const snapshot = shop.value
-  try {
-    const res = await fetch('/api/shop', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ shop: snapshot, baseVersion, force }),
-      signal: AbortSignal.timeout(12000),
-    })
-    if (res.status === 409) {
-      const remote = (await res.json()) as { version: number; shop: Shop }
-      pushing = false
-      if (!dirty && isShop(remote.shop)) {
-        silently(() => (shop.value = remote.shop))
-        setBase(remote.version)
-        syncState.value = 'saved'
-        return
-      }
-      // Both changed: the edit made on this phone just now wins.
-      return push(true)
-    }
-    if (res.status === 401) {
-      syncState.value = 'error'
-      return
-    }
-    if (!res.ok) throw new Error(String(res.status))
-    const { version } = (await res.json()) as { version: number }
-    setBase(version)
-    if (shop.value === snapshot) setDirty(false)
-    else schedulePush()
-    syncState.value = 'saved'
-  } catch {
-    syncState.value = isOffline() ? 'offline' : 'error'
-    schedulePush(15000)
-  } finally {
-    pushing = false
-  }
-}
-
-async function pull(): Promise<void> {
-  if (!account.value) return
-  try {
-    const res = await fetch('/api/shop', { signal: AbortSignal.timeout(10000) })
-    if (res.status === 404) return void (dirty ? push() : undefined)
-    if (!res.ok) throw new Error(String(res.status))
-    const remote = (await res.json()) as { version: number; shop: Shop }
-    if (remote.version > baseVersion && !dirty && isShop(remote.shop)) {
-      silently(() => (shop.value = remote.shop))
-      setBase(remote.version)
-      syncState.value = 'saved'
-    } else if (dirty) {
-      await push()
-    } else {
-      syncState.value = 'saved'
-    }
-  } catch {
-    syncState.value = isOffline() ? 'offline' : 'error'
-  }
-}
-
-function adopt(user: AccountInfo) {
-  account.value = user
-  loadSyncMeta(user.phone)
-  silently(() => useShopStorage(shopStorageKey(user.phone), () => emptyShop(user.shopName)))
+function adopt(p: SessionPayload) {
+  if (!isShop(p.shop)) return
+  shop.value = p.shop
+  version = p.version
+  account.value = p.kind === 'user' && p.user ? p.user : null
+  mode.value = p.kind === 'user' ? 'account' : 'demo'
+  syncState.value = 'saved'
   clearConversation()
-  mode.value = 'account'
+}
+
+function signedOut() {
+  account.value = null
+  mode.value = null
+  shop.value = emptyShop('')
+  version = 0
+  syncState.value = 'idle'
+  clearConversation()
+}
+
+/** The controller calls this with the shop the agent just saved. */
+export function setServerShop(next: Shop, v: number) {
+  if (!isShop(next)) return
+  shop.value = next
+  version = v
+  syncState.value = 'saved'
 }
 
 /** Called once on app start. */
 export async function initAccount() {
-  lastSeen = shop.peek()
-  if (account.value) loadSyncMeta(account.value.phone)
   try {
-    const res = await fetch('/api/auth', { signal: AbortSignal.timeout(8000) })
-    if (res.status === 503) {
-      accountsAvailable.value = false
-      return
-    }
-    accountsAvailable.value = true
-    if (res.ok) {
-      const { user } = (await res.json()) as { user: AccountInfo }
-      if (mode.value === 'demo') return
-      if (account.value?.phone !== user.phone || mode.value !== 'account') adopt(user)
-      await pull()
-    } else if (res.status === 401 && mode.value === 'account') {
-      // Session ended; keep the local copy and ask for the PIN again.
-      mode.value = null
-      account.value = null
-    }
+    const res = await fetch('/api/auth', { signal: AbortSignal.timeout(10000) })
+    const data = (await res.json().catch(() => ({}))) as SessionPayload & { storage?: unknown }
+    noteStorage(data)
+    if (res.ok) adopt(data)
   } catch {
-    if (mode.value === 'account') syncState.value = 'offline'
+    syncState.value = 'offline'
+  } finally {
+    loaded.value = true
   }
 }
 
-async function authCall(body: Record<string, unknown>): Promise<{ user?: AccountInfo; error?: AuthError; attemptsLeft?: number }> {
+async function authCall(
+  body: Record<string, unknown>,
+): Promise<{ payload?: SessionPayload; error?: AuthError; attemptsLeft?: number }> {
   let res: Response
   try {
     res = await fetch('/api/auth', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(15000),
     })
   } catch {
     return { error: 'network' }
   }
-  const data = (await res.json().catch(() => ({}))) as { user?: AccountInfo; code?: string; attemptsLeft?: number }
-  if (res.ok && data.user) return { user: data.user }
-  if (res.status === 503) accountsAvailable.value = false
+  const data = (await res.json().catch(() => ({}))) as Partial<SessionPayload> & {
+    code?: string
+    attemptsLeft?: number
+    storage?: unknown
+  }
+  noteStorage(data)
+  if (res.ok && data.shop) return { payload: data as SessionPayload }
   const known: AuthError[] = ['bad_phone', 'bad_pin', 'exists', 'wrong_pin', 'locked', 'not_found', 'not_configured', 'busy']
   const code = known.find((k) => k === data.code) ?? 'generic'
   return { error: code, attemptsLeft: data.attemptsLeft }
@@ -226,25 +116,24 @@ async function authCall(body: Record<string, unknown>): Promise<{ user?: Account
 
 export async function signup(phone: string, pin: string, shopName: string) {
   const r = await authCall({ action: 'signup', phone, pin, shopName })
-  if (r.user) {
-    adopt(r.user)
-    await pull()
-  }
+  if (r.payload) adopt(r.payload)
   return r
 }
 
 export async function login(phone: string, pin: string) {
   const r = await authCall({ action: 'login', phone, pin })
-  if (r.user) {
-    adopt(r.user)
-    await pull()
-  }
+  if (r.payload) adopt(r.payload)
+  return r
+}
+
+/** Starts a fresh demo shop on the server, kept for 7 days. */
+export async function enterDemo() {
+  const r = await authCall({ action: 'demo' })
+  if (r.payload) adopt(r.payload)
   return r
 }
 
 export async function logout() {
-  clearTimeout(timer)
-  if (dirty) await push().catch(() => {})
   try {
     await fetch('/api/auth', {
       method: 'POST',
@@ -255,30 +144,78 @@ export async function logout() {
   } catch {
     /* the cookie expires on its own */
   }
-  account.value = null
-  mode.value = null
-  syncState.value = 'idle'
-  silently(() => useShopStorage(DEMO_KEY, seedShop))
-  clearConversation()
+  signedOut()
 }
 
-export function enterDemo() {
-  silently(() => useShopStorage(DEMO_KEY, seedShop))
-  clearConversation()
-  mode.value = 'demo'
+export const exitDemo = logout
+
+async function refetch() {
+  try {
+    const res = await fetch('/api/shop', { signal: AbortSignal.timeout(10000) })
+    if (!res.ok) return
+    const data = (await res.json()) as { shop: Shop; version: number }
+    setServerShop(data.shop, data.version)
+  } catch {
+    /* keep what we have */
+  }
 }
 
-export function exitDemo() {
-  clearConversation()
-  mode.value = null
+async function postShop(body: Record<string, unknown>): Promise<boolean> {
+  if (isOffline()) {
+    syncState.value = 'offline'
+    return false
+  }
+  syncState.value = 'saving'
+  try {
+    const res = await fetch('/api/shop', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (res.status === 401) {
+      signedOut()
+      return false
+    }
+    if (!res.ok) throw new Error(String(res.status))
+    const data = (await res.json()) as { shop: Shop; version: number }
+    setServerShop(data.shop, data.version)
+    return true
+  } catch {
+    syncState.value = isOffline() ? 'offline' : 'error'
+    return false
+  }
 }
 
-if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => {
-    if (mode.value === 'account' && dirty) void push()
+/**
+ * Save changes made by hand. The screen updates right away, then shows exactly
+ * what the server saved; if saving fails, the server's copy is shown again.
+ */
+export function commit(mutations: Mutation[]): Promise<boolean> {
+  if (!mutations.length) return Promise.resolve(true)
+  try {
+    const now = Date.now()
+    shop.value = mutations.reduce((s, m) => applyMutation(s, m, now), shop.value)
+  } catch {
+    /* the server will decide */
+  }
+  const run = queue.then(async () => {
+    const ok = await postShop({ mutations, baseVersion: version })
+    if (!ok) {
+      showToast(SAVE_FAILED[lang.value ?? 'hi'])
+      await refetch()
+    }
+    return ok
   })
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || mode.value !== 'account') return
-    void (dirty ? push() : pull())
-  })
+  queue = run.catch(() => false)
+  return run
+}
+
+/** Put the demo shop back to its sample data. */
+export async function resetDemoServer() {
+  if (mode.value !== 'demo') return false
+  clearConversation()
+  const ok = await postShop({ action: 'reset_demo' })
+  if (!ok) showToast(SAVE_FAILED[lang.value ?? 'hi'])
+  return ok
 }

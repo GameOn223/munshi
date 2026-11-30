@@ -238,8 +238,13 @@ export function totalDue(shop: Shop): number {
   return round(whoOwes(shop).reduce((s, c) => s + c.balance, 0))
 }
 
+export type EntryMeta = NonNullable<Entry['meta']>
+
 export type Mutation =
-  | { type: 'apply'; op: Op }
+  | { type: 'apply'; op: Op; meta?: EntryMeta }
+  | { type: 'edit_entry'; entryId: string; op: Op }
+  | { type: 'delete_entry'; entryId: string }
+  | { type: 'log_cancel' }
   | { type: 'undo' }
   | { type: 'alias'; target: 'item' | 'customer'; id: string; alias: string }
   | { type: 'promise'; customerId: string; due: number }
@@ -277,8 +282,21 @@ export function normalizePhone(raw: string): string | null {
 /** Replays one server-side change on a shop. Same code runs on both ends. */
 export function applyMutation(shop: Shop, m: Mutation, now = Date.now()): Shop {
   switch (m.type) {
-    case 'apply':
-      return apply(shop, m.op, now).shop
+    case 'apply': {
+      const { shop: next, entry } = apply(shop, m.op, now)
+      if (!m.meta) return next
+      return { ...next, entries: next.entries.map((e) => (e.id === entry.id ? { ...e, meta: m.meta } : e)) }
+    }
+    case 'edit_entry': {
+      if (!shop.entries.some((e) => e.id === m.entryId)) return shop
+      const old = shop.entries.find((e) => e.id === m.entryId)!
+      const { shop: next, entry } = editEntry(shop, m.entryId, m.op)
+      return old.meta ? { ...next, entries: next.entries.map((e) => (e.id === entry.id ? { ...e, meta: old.meta } : e)) } : next
+    }
+    case 'delete_entry':
+      return deleteEntry(shop, m.entryId)?.shop ?? shop
+    case 'log_cancel':
+      return { ...shop, cancels: [...(shop.cancels ?? []), now].slice(-200) }
     case 'undo':
       return undoLast(shop)?.shop ?? shop
     case 'alias': {

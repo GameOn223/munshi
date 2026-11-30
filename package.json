@@ -9,9 +9,13 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "build:web": "vite build",
+    "build:server": "node scripts/build-server.mjs",
+    "start": "node dist-server/index.mjs"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@preact/signals": "^2.11.4",
     "preact": "^11.2.0"
   },
@@ -19,6 +23,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

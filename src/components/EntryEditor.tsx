@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import type { Lang, StockMode } from '../shared/lang'
-import { apply, BIG_AMOUNT, deleteEntry, editEntry, entryToOp, type Op } from '../shared/ledger'
+import { BIG_AMOUNT, entryToOp, type Mutation, type Op } from '../shared/ledger'
+import { commit } from '../lib/account'
 import type { EntryKind } from '../shared/model'
 import { customerName, itemName, rs, ui, unitLabel } from '../lib/i18n'
 import { editor, shop, showToast } from '../lib/state'
@@ -74,23 +75,18 @@ export function EntryEditor({ lang }: { lang: Lang }) {
       setError('')
       return setArmed('big')
     }
-    const result = existing ? editEntry(s, existing.id, op) : apply(s, op)
-    const meta = existing?.meta ?? { via: 'manual' as const }
-    shop.value = {
-      ...result.shop,
-      entries: result.shop.entries.map((e) => (e.id === result.entry.id ? { ...e, meta } : e)),
-    }
-    showToast(`✓ ${t.saved}`)
+    const change: Mutation = existing
+      ? { type: 'edit_entry', entryId: existing.id, op }
+      : { type: 'apply', op, meta: { via: 'manual' } }
     close()
+    void commit([change]).then((ok) => ok && showToast(`✓ ${t.saved}`))
   }
 
   const remove = () => {
     if (!existing) return
     if (armed !== 'delete') return setArmed('delete')
-    const r = deleteEntry(s, existing.id)
-    if (r) shop.value = r.shop
-    showToast(t.deleted)
     close()
+    void commit([{ type: 'delete_entry', entryId: existing.id }]).then((ok) => ok && showToast(t.deleted))
   }
 
   return (

@@ -5,7 +5,8 @@ import type { Entry, EntryKind } from '../shared/model'
 import { startOfDay } from '../shared/seed'
 import { send } from '../lib/controller'
 import { customerName, fmt, itemName, rs, spoken, ui, unitLabel } from '../lib/i18n'
-import { editor, mode, resetDemo, shop } from '../lib/state'
+import { commit, resetDemoServer } from '../lib/account'
+import { editor, mode, shop } from '../lib/state'
 import { EntryRow, KIND_ICON, kindLabel } from './EntryRow'
 import { BoxIcon, ChartIcon, PhoneIcon, UsersIcon } from './icons'
 import { TopBar } from './Nav'
@@ -38,10 +39,8 @@ export function Khata({ lang }: { lang: Lang }) {
   const filterCustomer = s.customers.find((c) => c.id === customerId)
 
   const toggleReminders = (id: string) => {
-    shop.value = {
-      ...s,
-      customers: s.customers.map((c) => (c.id === id ? { ...c, remindersOff: !c.remindersOff } : c)),
-    }
+    const c = s.customers.find((x) => x.id === id)
+    if (c) void commit([{ type: 'update_customer', customerId: id, patch: { remindersOff: !c.remindersOff } }])
   }
 
   return (
@@ -98,7 +97,7 @@ export function Khata({ lang }: { lang: Lang }) {
               <button
                 class="btn ghost danger"
                 onClick={() => {
-                  resetDemo()
+                  void resetDemoServer()
                   setCustomerId(null)
                 }}
               >

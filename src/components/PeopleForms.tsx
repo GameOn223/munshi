@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import type { Lang, Unit } from '../shared/lang'
-import { applyMutation, newCustomer, newItem, normalizePhone } from '../shared/ledger'
+import { newCustomer, newItem, normalizePhone, type Mutation } from '../shared/ledger'
+import { commit } from '../lib/account'
 import { itemName, ui, unitLabel } from '../lib/i18n'
 import { isValidUpi } from '../lib/pay'
 import { shop, showToast } from '../lib/state'
@@ -24,16 +25,12 @@ export function CustomerForm({ lang, customerId, onClose }: { lang: Lang; custom
     if (!name.trim()) return setError(t.fillName)
     const p = phone.trim() ? normalizePhone(phone) : null
     if (phone.trim() && !p) return setError(t.badPhone)
-    const s = shop.value
-    shop.value = existing
-      ? applyMutation(s, {
-          type: 'update_customer',
-          customerId: existing.id,
-          patch: { name: name.trim(), phone: p ?? undefined },
-        })
-      : applyMutation(s, { type: 'add_customer', customer: { ...newCustomer(name), phone: p ?? undefined } })
-    showToast(`✓ ${t.saved}`)
+    // An empty phone string tells the server to clear the number.
+    const change: Mutation = existing
+      ? { type: 'update_customer', customerId: existing.id, patch: { name: name.trim(), phone: p ?? '' } }
+      : { type: 'add_customer', customer: { ...newCustomer(name), phone: p ?? undefined } }
     onClose()
+    void commit([change]).then((ok) => ok && showToast(`✓ ${t.saved}`))
   }
 
   return (
@@ -87,21 +84,21 @@ export function ItemForm({ lang, itemId, onClose }: { lang: Lang; itemId?: strin
 
   const save = () => {
     if (!name.trim()) return setError(t.fillName)
-    const s = shop.value
+    const changes: Mutation[] = []
     if (existing) {
-      let next = applyMutation(s, {
+      changes.push({
         type: 'update_item',
         itemId: existing.id,
         patch: { price: num(price), lowAt: num(lowAt), unit },
       })
       // A changed count is recorded as a stock entry so history stays truthful.
       if (num(stock) !== existing.stock) {
-        next = applyMutation(next, {
+        changes.push({
           type: 'apply',
           op: { kind: 'stock', itemId: existing.id, mode: 'set', qty: num(stock) },
+          meta: { via: 'manual' },
         })
       }
-      shop.value = next
     } else {
       const item = newItem({
         name: name.trim(),
@@ -111,10 +108,10 @@ export function ItemForm({ lang, itemId, onClose }: { lang: Lang; itemId?: strin
         lowAt: num(lowAt),
         native: { en: name.trim(), hi: name.trim(), gu: name.trim(), [lang]: name.trim() },
       })
-      shop.value = applyMutation(s, { type: 'add_item', item })
+      changes.push({ type: 'add_item', item })
     }
-    showToast(`✓ ${t.saved}`)
     onClose()
+    void commit(changes).then((ok) => ok && showToast(`✓ ${t.saved}`))
   }
 
   return (
@@ -191,12 +188,13 @@ export function ShopForm({ lang, onClose }: { lang: Lang; onClose: () => void })
   const save = () => {
     if (!name.trim()) return setError(t.fillName)
     if (upi.trim() && !isValidUpi(upi)) return setError(t.badUpi)
-    shop.value = applyMutation(shop.value, {
+    // An empty UPI string tells the server to clear it.
+    const change: Mutation = {
       type: 'update_shop',
-      patch: { name: name.trim().slice(0, 40), upi: upi.trim().toLowerCase() || undefined },
-    })
-    showToast(`✓ ${t.saved}`)
+      patch: { name: name.trim().slice(0, 40), upi: upi.trim().toLowerCase() },
+    }
     onClose()
+    void commit([change]).then((ok) => ok && showToast(`✓ ${t.saved}`))
   }
 
   return (
