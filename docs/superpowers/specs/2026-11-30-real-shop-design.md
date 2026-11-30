@@ -15,6 +15,16 @@ The first build worked as a demo but failed the first week of real use. Four pro
 - **Setup: new agent tools** `add_item` (with Hindi and Gujarati names), `add_customer`, `update_customer` (phone), `set_shop_upi`, plus forms on the Ledger page.
 - **Accuracy: measured on the phone.** A voice entry records time from the first word to the save and whether the first read-back was accepted. Refused read-backs count as misses. Shown on the dashboard against the targets.
 
+## Revision: server is the source of truth (same evening)
+
+The owner wanted no khata data on the phone. Changed decisions:
+
+- **Storage: Neon Postgres** (from Vercel's Storage tab) replaces Upstash. Tables `users` (phone, PIN hash and salt, lockout fields, shop id) and `shops` (kind user or demo, `data` jsonb, `version`, `expires_at` for demos). The tested ledger code keeps running in TypeScript on the server; one jsonb document per shop keeps edits atomic with an optimistic version check. Splitting entries into rows for lender reports is a later step.
+- **Every write goes through the server.** The agent loads the shop by session cookie, runs tools, saves, and returns the saved shop. Manual edits post mutations to `/api/shop`. On a version conflict the same mutations are replayed on the fresh copy. The phone keeps only the cookie and the language.
+- **Demo sessions are server-side** too: each visitor gets a seeded Sharma Store row that expires after 7 days.
+- **Prompt injection:** instructions and data are separated (shop data as a marked JSON block), customer speech on calls is fenced and untrusted, the call agent has no balance-changing tools, stored strings are cleaned of control and zero-width characters, markup and links, tool calls are capped, and money rules stay in code.
+- **Accuracy:** worked examples per language, speech alternatives, read-back verification (the server makes the model rewrite a read-back that omits the amount), lower temperature. Accuracy timing now comes from the server: the pending entry carries when the owner started speaking and whether it was corrected.
+
 ## Not doing now
 
 Multi-item billing by voice (more misheard-money risk), real phone calls, more languages, merging edits from two phones.
