@@ -27,6 +27,15 @@ The help button in the app lists eight of these so judges can tap instead of spe
 - **Dashboard** shows today's sales, expenses, credit given and money collected, net for the day, total udhaar with one-tap reminder calls, a 7-day sales chart (tap a bar for the exact amount), payment promises with overdue ones flagged, low stock and recent entries.
 - **Ledger** (khata) lists every entry by day with filters by kind or customer, plus customers and stock. Tap any entry to edit or delete it, or use **+ New entry** to add one by hand. Editing and deleting reverse exactly what the entry changed, even for old entries, so balances and stock stay right. Big amounts ask for a second tap, and deleting asks twice.
 
+## Built for a real shop, not just a demo
+
+- **Accounts and backup.** Sign up with your mobile number, a 4-digit PIN and your shop name. The khata works on the phone first and backs up to the cloud a moment after each change, so a cleared browser or a new phone doesn't lose the ledger. Five wrong PINs lock the number for 15 minutes. "Try the demo" opens Sharma Store with no login.
+- **WhatsApp reminders that get paid.** "Ramesh ko WhatsApp kar do" prepares a polite message in your language with the exact balance and a link to a payment page that opens GPay, PhonePe or any UPI app with the amount filled in. You send it from your own WhatsApp with one tap. "Ramesh ka hisaab bhejo" sends a short statement. The message can never carry an amount other than the real balance.
+- **Your own items and customers.** "Maggi 14 rupaye packet, 50 aaya" adds a new item with its Hindi and Gujarati names. "Ramesh ka number 98765 43210" saves a number, and "mera UPI sharmastore@okaxis hai" sets the UPI ID. All of it can be edited by hand on the Ledger page too.
+- **Accuracy you can see.** The dashboard tracks how many voice entries were right at the first read-back and how long each took, against the pilot targets of 95 percent and under 10 seconds.
+
+Why WhatsApp and not automated calls: robocalls and bulk SMS to customers in India need a paid telephony provider and DLT registration. A message the owner sends from their own WhatsApp needs neither, and it's how shops already talk to customers. The simulated call screen stays as the next step.
+
 ## How it works
 
 ```
@@ -95,6 +104,10 @@ Use Chrome. Speech recognition needs `localhost` or HTTPS.
 | `GROQ_API_KEY` | Yes | [console.groq.com/keys](https://console.groq.com/keys), free |
 | `SARVAM_API_KEY` | Recommended | [dashboard.sarvam.ai](https://dashboard.sarvam.ai), free credits on signup |
 | `GEMINI_API_KEY` | Optional backup | [aistudio.google.com/apikey](https://aistudio.google.com/apikey), free |
+| `AUTH_SECRET` | For accounts | 32+ random characters, e.g. `openssl rand -base64 48` |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | For accounts | Add **Upstash for Redis** from the Vercel project's Storage tab (free, pick Mumbai). Vercel sets these automatically. |
+
+Without `AUTH_SECRET` and Upstash the app still runs, in demo mode only.
 
 Optional model overrides are listed in `.env.example`.
 
@@ -116,6 +129,7 @@ tests/              ledger, matching, tool guards, agent loop
 
 ## Limits
 
-- Reminder calls are simulated in the app. Real calls would need a telephony provider such as Exotel.
-- Data lives in the browser's storage on one phone. There is no account or cloud sync yet.
+- Reminder calls are simulated in the app. WhatsApp reminders are real; automated calls would need a telephony provider such as Exotel and DLT registration.
+- Login doesn't verify the phone number by OTP yet, because SMS costs money. Adding MSG91 or similar is the next step for production.
+- If two phones edit the same khata at the same moment, the most recent save wins.
 - Free tiers have daily caps. A busy shop would need paid keys.
