@@ -60,7 +60,18 @@ export class Session {
     this.shop = applyMutation(this.shop, m, this.now)
     this.mutations.push(m)
   }
+
+  /**
+   * When several tools run in one turn, a card that needs the owner's answer
+   * must not be replaced by an informational one from a later tool.
+   */
+  show(view: View, force = false) {
+    if (!force && INTERACTIVE.has(this.view.type) && !INTERACTIVE.has(view.type)) return
+    this.view = view
+  }
 }
+
+const INTERACTIVE = new Set<View['type']>(['confirm', 'options', 'amount', 'call'])
 
 type Args = Record<string, unknown>
 type Result = Record<string, unknown>
@@ -266,7 +277,7 @@ type CustomerLookup =
 
 function findCustomer(s: Session, raw: string | null, allowNew: boolean): CustomerLookup {
   if (!raw) {
-    s.view = { type: 'options', options: whoOwes(s.shop).slice(0, 4).map((c) => c.name) }
+    s.show({ type: 'options', options: whoOwes(s.shop).slice(0, 4).map((c) => c.name) })
     s.expectReply = true
     return { result: { status: 'need_customer', instruction: 'Ask which customer, in one short question.' } }
   }
@@ -275,13 +286,13 @@ function findCustomer(s: Session, raw: string | null, allowNew: boolean): Custom
   if (r.kind === 'none') {
     if (allowNew) return { newName: properName(raw) }
     const closest = rank(raw, s.shop.customers).slice(0, 2).map((x) => x.entity.name)
-    s.view = { type: 'options', options: closest }
+    s.show({ type: 'options', options: closest })
     s.expectReply = true
     return { result: { status: 'not_found', heard: raw, closest, instruction: 'Ask which customer they meant.' } }
   }
   const options = r.options.map((c) => c.name)
   if (allowNew) options.push(NEW_LABEL[s.lang](properName(raw)))
-  s.view = { type: 'options', options }
+  s.show({ type: 'options', options })
   s.expectReply = true
   return {
     result: {
@@ -301,7 +312,7 @@ function findItem(s: Session, raw: string | null): { item: Item } | { result: Re
     r.kind === 'ambiguous'
       ? r.options.map((i) => i.name)
       : rank(raw, s.shop.items).slice(0, 3).map((x) => x.entity.name)
-  s.view = { type: 'options', options }
+  s.show({ type: 'options', options })
   s.expectReply = true
   return {
     result: {
@@ -314,7 +325,7 @@ function findItem(s: Session, raw: string | null): { item: Item } | { result: Re
 }
 
 function needAmount(s: Session, suggestion?: number): Result {
-  s.view = { type: 'amount', suggestion }
+  s.show({ type: 'amount', suggestion })
   s.expectReply = true
   return { status: 'need_amount', instruction: 'Ask how many rupees in one short question. Never assume an amount.' }
 }
@@ -330,7 +341,7 @@ function amountRejected(amount: number): Result {
 function propose(s: Session, op: Op, newCustomer?: string): Result {
   s.pending = { op, stage: 1, newCustomer }
   s.pendingFresh = true
-  s.view = { type: 'confirm', pending: s.pending }
+  s.show({ type: 'confirm', pending: s.pending })
   s.expectReply = true
   return {
     status: 'awaiting_confirmation',
@@ -395,7 +406,7 @@ function confirmPending(s: Session): Result {
   if (p.op.kind !== 'stock' && p.op.amount > BIG_AMOUNT && p.stage === 1) {
     s.pending = { ...p, stage: 2 }
     s.pendingFresh = true
-    s.view = { type: 'confirm', pending: s.pending }
+    s.show({ type: 'confirm', pending: s.pending })
     s.expectReply = true
     return {
       status: 'needs_second_confirmation',
@@ -406,7 +417,7 @@ function confirmPending(s: Session): Result {
   s.mutate({ type: 'apply', op: p.op })
   s.pending = null
   const entry = s.shop.entries.at(-1)!
-  s.view = { type: 'saved', entry }
+  s.show({ type: 'saved', entry })
   s.expectReply = false
   const customer = s.shop.customers.find((c) => c.id === entry.customerId)
   const item = s.shop.items.find((i) => i.id === entry.itemId)
@@ -421,7 +432,7 @@ function confirmPending(s: Session): Result {
 function cancelPending(s: Session): Result {
   if (!s.pending) return { status: 'nothing_pending' }
   s.pending = null
-  s.view = { type: 'none' }
+  s.show({ type: 'none' }, true)
   return { status: 'cancelled' }
 }
 
@@ -464,27 +475,27 @@ function updateStock(s: Session, a: Args): Result {
   }
   s.mutate({ type: 'apply', op: { kind: 'stock', itemId: found.item.id, mode, qty } })
   const item = s.shop.items.find((i) => i.id === found.item.id)!
-  s.view = { type: 'stock', itemIds: [item.id] }
+  s.show({ type: 'stock', itemIds: [item.id] })
   return { status: 'updated', mode, ...describeItem(item) }
 }
 
 function undoEntry(s: Session): Result {
   if (s.pending) {
     s.pending = null
-    s.view = { type: 'none' }
+    s.show({ type: 'none' }, true)
     return { status: 'cancelled_pending', message: 'The unconfirmed entry was dropped; nothing saved was removed.' }
   }
   const last = s.shop.entries.at(-1)
   if (!last || !undoLast(s.shop)) return { status: 'nothing_to_undo' }
   const described = describeEntry(s, last)
   s.mutate({ type: 'undo' })
-  s.view = { type: 'undone', entry: last }
+  s.show({ type: 'undone', entry: last })
   return { status: 'undone', entry: described }
 }
 
 function todaySummary(s: Session): Result {
   const sum = summary(s.shop, s.now, s.dayStart)
-  s.view = { type: 'summary', summary: sum }
+  s.show({ type: 'summary', summary: sum })
   return {
     sales: sum.sales,
     expenses: sum.expenses,
@@ -502,7 +513,7 @@ function dues(s: Session, a: Args): Result {
     if ('result' in who) return who.result
     if (!('customer' in who)) return { status: 'not_found' }
     const c = who.customer
-    s.view = { type: 'customer', customerId: c.id }
+    s.show({ type: 'customer', customerId: c.id })
     return {
       customer: c.name,
       balance: c.balance,
@@ -511,7 +522,7 @@ function dues(s: Session, a: Args): Result {
   }
   const list = whoOwes(s.shop)
   const total = totalDue(s.shop)
-  s.view = { type: 'dues', customerIds: list.slice(0, 6).map((c) => c.id), total }
+  s.show({ type: 'dues', customerIds: list.slice(0, 6).map((c) => c.id), total })
   return {
     total_due: total,
     customers: list.slice(0, 5).map((c) => ({ name: c.name, balance: c.balance })),
@@ -522,11 +533,11 @@ function stock(s: Session, a: Args): Result {
   const found = findItem(s, str(a.item))
   if (found && 'result' in found) return found.result
   if (found) {
-    s.view = { type: 'stock', itemIds: [found.item.id] }
+    s.show({ type: 'stock', itemIds: [found.item.id] })
     return describeItem(found.item)
   }
   const low = lowStock(s.shop)
-  s.view = { type: 'stock', itemIds: low.map((i) => i.id) }
+  s.show({ type: 'stock', itemIds: low.map((i) => i.id) })
   return { low_stock: low.map(describeItem) }
 }
 
@@ -537,7 +548,7 @@ function remind(s: Session, a: Args): Result {
   const c = who.customer
   if (c.balance <= 0) return { status: 'no_dues', customer: c.name }
   if (c.remindersOff) return { status: 'reminders_off', customer: c.name }
-  s.view = { type: 'call', customerId: c.id }
+  s.show({ type: 'call', customerId: c.id })
   return {
     status: 'calling',
     customer: c.name,
@@ -556,7 +567,7 @@ function teachAlias(s: Session, a: Args): Result {
     if (!found) return { status: 'error', message: 'Which item?' }
     if ('result' in found) return found.result
     s.mutate({ type: 'alias', target: 'item', id: found.item.id, alias })
-    s.view = { type: 'stock', itemIds: [found.item.id] }
+    s.show({ type: 'stock', itemIds: [found.item.id] })
     return { status: 'learned', alias, item: found.item.name }
   }
   if (customerName) {
@@ -564,7 +575,7 @@ function teachAlias(s: Session, a: Args): Result {
     if ('result' in who) return who.result
     if (!('customer' in who)) return { status: 'not_found' }
     s.mutate({ type: 'alias', target: 'customer', id: who.customer.id, alias })
-    s.view = { type: 'customer', customerId: who.customer.id }
+    s.show({ type: 'customer', customerId: who.customer.id })
     return { status: 'learned', alias, customer: who.customer.name }
   }
   s.expectReply = true
