@@ -4,6 +4,7 @@ import { enterDemo, exitDemo, login, logout, signup, storage, syncState, type Au
 import { account, mode, overlay, shop } from '../lib/state'
 import { Logo, Wordmark } from './Logo'
 import { Sheet } from './Sheets'
+import { ArrowLeftIcon, LogInIcon, StoreIcon, UserPlusIcon } from './icons'
 import './auth.css'
 
 export const authText = {
@@ -158,10 +159,10 @@ export function Auth({ lang }: { lang: Lang }) {
         <p class="auth-title">{t.title}</p>
         <div class="auth-choices">
           <button class="btn auth-primary" onClick={() => setStep('signup')}>
-            ✨ {t.newAccount}
+            <UserPlusIcon size={24} /> {t.newAccount}
           </button>
           <button class="btn auth-secondary" onClick={() => setStep('login')}>
-            🔑 {t.login}
+            <LogInIcon size={24} /> {t.login}
           </button>
           <button
             class="btn auth-demo"
@@ -174,7 +175,7 @@ export function Auth({ lang }: { lang: Lang }) {
               if (r.error) show(r.error)
             }}
           >
-            <span>🏪 {busy ? '…' : t.demo}</span>
+            <span><StoreIcon size={22} /> {busy ? '…' : t.demo}</span>
             <small>{t.demoHint}</small>
           </button>
         </div>
@@ -250,7 +251,7 @@ export function Auth({ lang }: { lang: Lang }) {
             setError('')
           }}
         >
-          ← {t.back}
+          <ArrowLeftIcon size={20} /> {t.back}
         </button>
       </form>
     </main>

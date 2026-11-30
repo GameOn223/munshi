@@ -3,7 +3,7 @@ import type { Lang } from '../shared/lang'
 import { send } from '../lib/controller'
 import { fixed, spoken, ui } from '../lib/i18n'
 import { editor, health, micBlocked, phase, transcript, typing, view } from '../lib/state'
-import { KeyboardIcon, SendIcon, UndoIcon } from './icons'
+import { BookOpenIcon, BoxIcon, ChartIcon, KeyboardIcon, KeyIcon, MicOffIcon, PenLineIcon, SendIcon, UndoIcon } from './icons'
 import { MicButton, Waveform } from './Mic'
 import { TopBar } from './Nav'
 import { ViewCard } from './ViewCard'
@@ -20,7 +20,7 @@ export function Home({ lang }: { lang: Lang }) {
       <section class="stage" aria-live="polite">
         {health.value && !health.value.llm && (
           <p class="key-banner" role="status">
-            🔑 {fixed.noKey[lang]}
+            <KeyIcon size={20} /> {fixed.noKey[lang]}
           </p>
         )}
         <ViewCard view={view.value} lang={lang} />
@@ -36,23 +36,23 @@ export function Home({ lang }: { lang: Lang }) {
         </div>
         <Waveform active={p === 'listening'} />
         <MicButton label={status} />
-        <div class="status">{micBlocked.value ? '🎤✕' : status}</div>
+        <div class="status">{micBlocked.value ? <MicOffIcon size={22} /> : status}</div>
 
         <div class="chips">
           <button class="chip" onClick={() => send(spoken.today[lang])}>
-            📊 {t.today}
+            <ChartIcon size={18} /> {t.today}
           </button>
           <button class="chip" onClick={() => send(spoken.whoOwes[lang])}>
-            📕 {t.whoOwes}
+            <BookOpenIcon size={18} /> {t.whoOwes}
           </button>
           <button class="chip" onClick={() => send(spoken.low[lang])}>
-            📦 {t.low}
+            <BoxIcon size={18} /> {t.low}
           </button>
           <button class="chip" onClick={() => send(spoken.undo[lang])}>
             <UndoIcon size={18} /> {t.undo}
           </button>
           <button class="chip" onClick={() => (editor.value = {})}>
-            ✍️ {t.addEntry}
+            <PenLineIcon size={18} /> {t.addEntry}
           </button>
           <button
             class={`chip ${typing.value ? 'on' : ''}`}

@@ -10,16 +10,16 @@ const customers: Customer[] = [
 ]
 
 const items: Item[] = [
-  { id: 'i_chawal', name: 'Chawal', native: { en: 'Rice', hi: 'चावल', gu: 'ચોખા' }, aliases: ['chawal', 'chaaval', 'chaval', 'rice', 'चावल', 'ચોખા', 'chokha'], unit: 'kg', stock: 3, lowAt: 5, price: 60, icon: '🍚' },
-  { id: 'i_atta', name: 'Atta', native: { en: 'Flour', hi: 'आटा', gu: 'લોટ' }, aliases: ['atta', 'aata', 'flour', 'आटा', 'લોટ', 'lot'], unit: 'kg', stock: 25, lowAt: 5, price: 45, icon: '🌾' },
-  { id: 'i_cheeni', name: 'Cheeni', native: { en: 'Sugar', hi: 'चीनी', gu: 'ખાંડ' }, aliases: ['cheeni', 'chini', 'sugar', 'shakkar', 'चीनी', 'शक्कर', 'ખાંડ', 'khand'], unit: 'kg', stock: 12, lowAt: 4, price: 45, icon: '🧂' },
-  { id: 'i_dal', name: 'Dal', native: { en: 'Dal', hi: 'दाल', gu: 'દાળ' }, aliases: ['dal', 'daal', 'lentils', 'दाल', 'દાળ'], unit: 'kg', stock: 9, lowAt: 3, price: 120, icon: '🥣' },
-  { id: 'i_tel', name: 'Tel', native: { en: 'Oil', hi: 'तेल', gu: 'તેલ' }, aliases: ['tel', 'oil', 'tael', 'तेल', 'તેલ'], unit: 'litre', stock: 2, lowAt: 3, price: 150, icon: '🫗' },
-  { id: 'i_doodh', name: 'Doodh', native: { en: 'Milk', hi: 'दूध', gu: 'દૂધ' }, aliases: ['doodh', 'dudh', 'milk', 'दूध', 'દૂધ'], unit: 'litre', stock: 20, lowAt: 6, price: 60, icon: '🥛' },
-  { id: 'i_sabun', name: 'Sabun', native: { en: 'Soap', hi: 'साबुन', gu: 'સાબુ' }, aliases: ['sabun', 'saabun', 'soap', 'साबुन', 'સાબુ', 'sabu'], unit: 'piece', stock: 30, lowAt: 8, price: 35, icon: '🧼' },
-  { id: 'i_biscuit', name: 'Biscuit', native: { en: 'Biscuits', hi: 'बिस्किट', gu: 'બિસ્કિટ' }, aliases: ['biscuit', 'biskut', 'biskit', 'बिस्किट', 'બિસ્કિટ'], unit: 'packet', stock: 40, lowAt: 10, price: 10, icon: '🍪' },
-  { id: 'i_chai', name: 'Chai Patti', native: { en: 'Tea', hi: 'चाय पत्ती', gu: 'ચા' }, aliases: ['chai', 'chai patti', 'chaipatti', 'tea', 'चाय', 'चायपत्ती', 'ચા', 'cha'], unit: 'packet', stock: 15, lowAt: 5, price: 140, icon: '🍵' },
-  { id: 'i_ande', name: 'Ande', native: { en: 'Eggs', hi: 'अंडे', gu: 'ઈંડા' }, aliases: ['ande', 'anda', 'egg', 'eggs', 'अंडे', 'अंडा', 'ઈંડા', 'inda'], unit: 'dozen', stock: 8, lowAt: 3, price: 84, icon: '🥚' },
+  { id: 'i_chawal', name: 'Chawal', native: { en: 'Rice', hi: 'चावल', gu: 'ચોખા' }, aliases: ['chawal', 'chaaval', 'chaval', 'rice', 'चावल', 'ચોખા', 'chokha'], unit: 'kg', stock: 3, lowAt: 5, price: 60, icon: '' },
+  { id: 'i_atta', name: 'Atta', native: { en: 'Flour', hi: 'आटा', gu: 'લોટ' }, aliases: ['atta', 'aata', 'flour', 'आटा', 'લોટ', 'lot'], unit: 'kg', stock: 25, lowAt: 5, price: 45, icon: '' },
+  { id: 'i_cheeni', name: 'Cheeni', native: { en: 'Sugar', hi: 'चीनी', gu: 'ખાંડ' }, aliases: ['cheeni', 'chini', 'sugar', 'shakkar', 'चीनी', 'शक्कर', 'ખાંડ', 'khand'], unit: 'kg', stock: 12, lowAt: 4, price: 45, icon: '' },
+  { id: 'i_dal', name: 'Dal', native: { en: 'Dal', hi: 'दाल', gu: 'દાળ' }, aliases: ['dal', 'daal', 'lentils', 'दाल', 'દાળ'], unit: 'kg', stock: 9, lowAt: 3, price: 120, icon: '' },
+  { id: 'i_tel', name: 'Tel', native: { en: 'Oil', hi: 'तेल', gu: 'તેલ' }, aliases: ['tel', 'oil', 'tael', 'तेल', 'તેલ'], unit: 'litre', stock: 2, lowAt: 3, price: 150, icon: '' },
+  { id: 'i_doodh', name: 'Doodh', native: { en: 'Milk', hi: 'दूध', gu: 'દૂધ' }, aliases: ['doodh', 'dudh', 'milk', 'दूध', 'દૂધ'], unit: 'litre', stock: 20, lowAt: 6, price: 60, icon: '' },
+  { id: 'i_sabun', name: 'Sabun', native: { en: 'Soap', hi: 'साबुन', gu: 'સાબુ' }, aliases: ['sabun', 'saabun', 'soap', 'साबुन', 'સાબુ', 'sabu'], unit: 'piece', stock: 30, lowAt: 8, price: 35, icon: '' },
+  { id: 'i_biscuit', name: 'Biscuit', native: { en: 'Biscuits', hi: 'बिस्किट', gu: 'બિસ્કિટ' }, aliases: ['biscuit', 'biskut', 'biskit', 'बिस्किट', 'બિસ્કિટ'], unit: 'packet', stock: 40, lowAt: 10, price: 10, icon: '' },
+  { id: 'i_chai', name: 'Chai Patti', native: { en: 'Tea', hi: 'चाय पत्ती', gu: 'ચા' }, aliases: ['chai', 'chai patti', 'chaipatti', 'tea', 'चाय', 'चायपत्ती', 'ચા', 'cha'], unit: 'packet', stock: 15, lowAt: 5, price: 140, icon: '' },
+  { id: 'i_ande', name: 'Ande', native: { en: 'Eggs', hi: 'अंडे', gu: 'ઈંડા' }, aliases: ['ande', 'anda', 'egg', 'eggs', 'अंडे', 'अंडा', 'ઈંડા', 'inda'], unit: 'dozen', stock: 8, lowAt: 3, price: 84, icon: '' },
 ]
 
 /** A shop with a little history so the first "aaj ka hisaab" isn't empty. */

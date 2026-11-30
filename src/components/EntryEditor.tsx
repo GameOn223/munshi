@@ -6,7 +6,8 @@ import type { EntryKind } from '../shared/model'
 import { customerName, itemName, rs, ui, unitLabel } from '../lib/i18n'
 import { editor, shop, showToast } from '../lib/state'
 import { CheckIcon } from './icons'
-import { KIND_ICON, kindLabel } from './EntryRow'
+import { kindLabel } from './EntryRow'
+import { KindIcon } from './Marks'
 import { Sheet } from './Sheets'
 
 const KINDS: EntryKind[] = ['credit', 'payment', 'sale', 'expense', 'stock']
@@ -79,7 +80,7 @@ export function EntryEditor({ lang }: { lang: Lang }) {
       ? { type: 'edit_entry', entryId: existing.id, op }
       : { type: 'apply', op, meta: { via: 'manual' } }
     close()
-    void commit([change]).then((ok) => ok && showToast(`✓ ${t.saved}`))
+    void commit([change]).then((ok) => ok && showToast(t.saved))
   }
 
   const remove = () => {
@@ -112,7 +113,7 @@ export function EntryEditor({ lang }: { lang: Lang }) {
                 setError('')
               }}
             >
-              <span aria-hidden="true">{KIND_ICON[k]}</span>
+              <KindIcon kind={k} size={22} badge={false} />
               {kindLabel(k, lang)}
             </button>
           ))}
@@ -147,7 +148,7 @@ export function EntryEditor({ lang }: { lang: Lang }) {
                 <option value="">{kind === 'stock' ? t.pickItem : t.noItem}</option>
                 {s.items.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.icon} {itemName(i, lang)}
+                    {itemName(i, lang)}
                   </option>
                 ))}
               </select>

@@ -267,7 +267,7 @@ export function newItem(fields: Pick<Item, 'name' | 'unit' | 'price'> & Partial<
     stock: Math.max(0, fields.stock ?? 0),
     lowAt: Math.max(0, fields.lowAt ?? 2),
     price: Math.max(0, fields.price),
-    icon: fields.icon || '📦',
+    icon: fields.icon || '',
   }
 }
 

@@ -7,8 +7,9 @@ import { send } from '../lib/controller'
 import { customerName, fmt, itemName, rs, spoken, ui, unitLabel } from '../lib/i18n'
 import { commit, resetDemoServer } from '../lib/account'
 import { editor, mode, shop } from '../lib/state'
-import { EntryRow, KIND_ICON, kindLabel } from './EntryRow'
-import { BoxIcon, ChartIcon, PhoneIcon, UsersIcon } from './icons'
+import { EntryRow, kindLabel } from './EntryRow'
+import { ItemMark, KindIcon } from './Marks'
+import { BellIcon, BoxIcon, ChartIcon, PencilIcon, PhoneIcon, StoreIcon, UsersIcon, XIcon } from './icons'
 import { TopBar } from './Nav'
 import { CustomerForm, ItemForm, ShopForm } from './PeopleForms'
 
@@ -67,13 +68,13 @@ export function Khata({ lang }: { lang: Lang }) {
               </button>
               {(['credit', 'payment', 'sale', 'expense', 'stock'] as EntryKind[]).map((k) => (
                 <button key={k} class={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>
-                  {KIND_ICON[k]} {kindLabel(k, lang)}
+                  <KindIcon kind={k} size={18} badge={false} /> {kindLabel(k, lang)}
                 </button>
               ))}
             </div>
             {filterCustomer && (
               <button class="chip on person-filter" onClick={() => setCustomerId(null)}>
-                {customerName(filterCustomer, lang)} · {rs(filterCustomer.balance)} ✕
+                {customerName(filterCustomer, lang)} · {rs(filterCustomer.balance)} <XIcon size={16} />
               </button>
             )}
             {groups.length ? (
@@ -109,7 +110,7 @@ export function Khata({ lang }: { lang: Lang }) {
 
         {tab === 'customers' && (
           <button class="card shop-card" onClick={() => setForm({ type: 'shop' })}>
-            <span class="row-name">🏪 {t.shopSettings}</span>
+            <span class="row-name"><StoreIcon size={22} /> {t.shopSettings}</span>
             <span class={`badge ${s.upi ? 'ok' : 'warn'}`}>
               {t.upiId}: {s.upi ?? '—'}
             </span>
@@ -147,10 +148,10 @@ export function Khata({ lang }: { lang: Lang }) {
                     aria-label={`${t.reminders} ${c.name}`}
                     onChange={() => toggleReminders(c.id)}
                   />
-                  <span aria-hidden="true">🔔</span>
+                  <span aria-hidden="true"><BellIcon size={22} /></span>
                 </label>
                 <button class="icon-btn edit" aria-label={`${t.editCustomer} ${c.name}`} onClick={() => setForm({ type: 'customer', id: c.id })}>
-                  ✏️
+                  <PencilIcon size={20} />
                 </button>
                 {c.balance > 0 && !c.remindersOff && (
                   <button
@@ -173,9 +174,7 @@ export function Khata({ lang }: { lang: Lang }) {
               return (
                 <li key={it.id} class="row">
                   <button class="row-link" onClick={() => setForm({ type: 'item', id: it.id })}>
-                    <span class="item-icon" aria-hidden="true">
-                      {it.icon}
-                    </span>
+                    <ItemMark item={it} lang={lang} />
                     <span class="row-name">
                       {itemName(it, lang)}
                       <small class="muted">

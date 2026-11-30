@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import type { Lang } from '../shared/lang'
 import { chooseLang, greet, listenForLanguage } from '../lib/controller'
 import { LANG_LABEL } from '../lib/i18n'
-import { MicIcon } from './icons'
+import { ArrowRightIcon, MicIcon } from './icons'
 import { Logo, Wordmark } from './Logo'
 
 const LANG_HINT: Record<Lang, string> = {
@@ -33,7 +33,7 @@ export function Onboarding() {
         </h1>
         <p class="tagline">बोलिए, हिसाब हो जाएगा · બોલો, હિસાબ થઈ જશે</p>
         <button class="btn start" onClick={() => void start()}>
-          🙏 नमस्ते · Start
+          नमस्ते · Start <ArrowRightIcon size={26} />
         </button>
       </main>
     )

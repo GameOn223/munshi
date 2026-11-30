@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks'
 import { isLang, type Lang } from '../shared/lang'
 import { rs, ui } from '../lib/i18n'
 import { isValidUpi, upiIntent } from '../lib/pay'
+import { CheckIcon, CopyIcon } from './icons'
 import { Logo } from './Logo'
 
 /** Public page a customer opens from a WhatsApp reminder. No login, no data stored. */
@@ -34,7 +35,7 @@ export function PayPage() {
               void navigator.clipboard?.writeText(upi).then(() => setCopied(true))
             }}
           >
-            {copied ? `✓ ${t.copied}` : `${t.copyUpi}: ${upi}`}
+            {copied ? <><CheckIcon size={20} /> {t.copied}</> : <><CopyIcon size={20} /> {t.copyUpi}: {upi}</>}
           </button>
         </>
       ) : (

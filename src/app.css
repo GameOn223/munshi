@@ -493,9 +493,6 @@ input:focus-visible {
   gap: 8px;
 }
 
-.kind-icon {
-  font-size: 30px;
-}
 
 .kind-label {
   font-size: 18px;
@@ -693,7 +690,20 @@ input:focus-visible {
 }
 
 .tile-icon {
-  font-size: 22px;
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.tile.good .tile-icon {
+  color: var(--ok);
+}
+
+.tile.bad .tile-icon {
+  color: var(--bad);
+}
+
+.tile.warn .tile-icon {
+  color: var(--warn);
 }
 
 .tile-value {
@@ -793,11 +803,6 @@ input:focus-visible {
   gap: 16px;
 }
 
-.item-icon {
-  font-size: 28px;
-  width: 42px;
-  text-align: center;
-}
 
 .icon-btn.call {
   background: var(--ok);
@@ -1260,10 +1265,31 @@ input:focus-visible {
 }
 
 .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-height: 44px;
   padding: 0 4px;
   font-weight: 700;
   color: var(--brand);
+}
+
+.shop-card .row-name,
+.person-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.key-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.key-banner svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 button.badge {
@@ -1380,28 +1406,57 @@ button.badge {
   text-align: left;
 }
 
-.entry-icon {
+/* One badge per entry type: tinted square, line icon in the matching ink. */
+.kind-badge {
   flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--chip);
-  font-size: 22px;
 }
 
-.entry-icon.k-credit {
+.kind-badge.k-credit {
   background: var(--bad-bg);
+  color: var(--bad);
 }
 
-.entry-icon.k-payment,
-.entry-icon.k-sale {
+.kind-badge.k-payment {
   background: var(--ok-bg);
+  color: var(--ok);
 }
 
-.entry-icon.k-expense {
+.kind-badge.k-sale {
+  background: #e2ecf8;
+  color: #1f5aa6;
+}
+
+.kind-badge.k-expense {
   background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.kind-badge.k-stock {
+  background: var(--chip);
+  color: var(--muted);
+}
+
+.item-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.status-icon {
+  display: inline-flex;
+}
+
+.status-icon.saved {
+  color: var(--ok);
+}
+
+.status-icon.undone {
+  color: var(--muted);
 }
 
 .entry-main {

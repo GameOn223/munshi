@@ -30,7 +30,7 @@ export function CustomerForm({ lang, customerId, onClose }: { lang: Lang; custom
       ? { type: 'update_customer', customerId: existing.id, patch: { name: name.trim(), phone: p ?? '' } }
       : { type: 'add_customer', customer: { ...newCustomer(name), phone: p ?? undefined } }
     onClose()
-    void commit([change]).then((ok) => ok && showToast(`✓ ${t.saved}`))
+    void commit([change]).then((ok) => ok && showToast(t.saved))
   }
 
   return (
@@ -111,7 +111,7 @@ export function ItemForm({ lang, itemId, onClose }: { lang: Lang; itemId?: strin
       changes.push({ type: 'add_item', item })
     }
     onClose()
-    void commit(changes).then((ok) => ok && showToast(`✓ ${t.saved}`))
+    void commit(changes).then((ok) => ok && showToast(t.saved))
   }
 
   return (
@@ -194,7 +194,7 @@ export function ShopForm({ lang, onClose }: { lang: Lang; onClose: () => void })
       patch: { name: name.trim().slice(0, 40), upi: upi.trim().toLowerCase() },
     }
     onClose()
-    void commit([change]).then((ok) => ok && showToast(`✓ ${t.saved}`))
+    void commit([change]).then((ok) => ok && showToast(t.saved))
   }
 
   return (

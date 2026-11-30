@@ -8,7 +8,8 @@ import { customerName, fmt, itemName, rs, SAMPLES, spoken, ui, unitLabel } from 
 import { dailySeries, periodSummary } from '../shared/ledger'
 import { phase, reply, shop } from '../lib/state'
 import { SalesChart } from './Chart'
-import { CheckIcon, PhoneIcon, SendIcon, XIcon } from './icons'
+import { BanknoteIcon, BookOpenIcon, BoxIcon, CheckCircleIcon, CheckIcon, PhoneIcon, SendIcon, TrendUpIcon, UndoIcon, WalletIcon, XIcon } from './icons'
+import { ItemMark, KindIcon } from './Marks'
 import { Logo } from './Logo'
 import { payLink, whatsappLink } from '../lib/pay'
 
@@ -18,14 +19,6 @@ function WhatsAppIcon() {
       <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z" />
     </svg>
   )
-}
-
-const KIND_ICON: Record<string, string> = {
-  credit: '📕',
-  payment: '💵',
-  sale: '🛒',
-  expense: '💸',
-  stock: '📦',
 }
 
 function dateLabel(due: number, lang: Lang) {
@@ -67,9 +60,7 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
       return (
         <section class={`card confirm kind-${op.kind}`}>
           <div class="card-top">
-            <span class="kind-icon" aria-hidden="true">
-              {KIND_ICON[op.kind]}
-            </span>
+            <KindIcon kind={op.kind} size={26} />
             <span class="kind-label">{kindLabel}</span>
             {newCustomer && <span class="badge new">{t.newCustomer}</span>}
             {stage === 2 && <span class="badge warn">{t.sure}</span>}
@@ -78,7 +69,7 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
           <div class="amount">{rs(op.amount)}</div>
           {it && 'qty' in op && op.qty ? (
             <div class="sub">
-              {it.icon} {fmt(op.qty)} {unitLabel(lang, it.unit)} {itemName(it, lang)}
+              <ItemMark item={it} lang={lang} size={28} /> {fmt(op.qty)} {unitLabel(lang, it.unit)} {itemName(it, lang)}
             </div>
           ) : null}
           {'note' in op && op.note ? <div class="sub">{op.note}</div> : null}
@@ -144,9 +135,7 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
       return (
         <section class="card entry saved">
           <div class="card-top">
-            <span class="kind-icon" aria-hidden="true">
-              {it?.icon ?? '📦'}
-            </span>
+            {it ? <ItemMark item={it} lang={lang} size={36} /> : <KindIcon kind="stock" size={26} />}
             <span class="kind-label">{t.itemAdded}</span>
           </div>
           {it && (
@@ -173,8 +162,8 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
           </div>
           {view.days <= 14 && <SalesChart points={dailySeries(shop.value, view.days)} lang={lang} height={170} />}
           <div class="tiles">
-            <Tile label={t.expenses} value={p.expenses} tone="bad" icon="💸" />
-            <Tile label={t.credit} value={p.creditGiven} tone="warn" icon="📕" />
+            <Tile label={t.expenses} value={p.expenses} tone="bad" icon={<WalletIcon size={22} />} />
+            <Tile label={t.credit} value={p.creditGiven} tone="warn" icon={<BookOpenIcon size={22} />} />
           </div>
         </section>
       )
@@ -186,10 +175,10 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
         <section class="card">
           {said}
           <div class="tiles">
-            <Tile label={t.sales} value={s.sales} tone="good" icon="🛒" />
-            <Tile label={t.expenses} value={s.expenses} tone="bad" icon="💸" />
-            <Tile label={t.credit} value={s.creditGiven} tone="warn" icon="📕" />
-            <Tile label={t.collected} value={s.collected} tone="good" icon="💵" />
+            <Tile label={t.sales} value={s.sales} tone="good" icon={<TrendUpIcon size={22} />} />
+            <Tile label={t.expenses} value={s.expenses} tone="bad" icon={<WalletIcon size={22} />} />
+            <Tile label={t.credit} value={s.creditGiven} tone="warn" icon={<BookOpenIcon size={22} />} />
+            <Tile label={t.collected} value={s.collected} tone="good" icon={<BanknoteIcon size={22} />} />
           </div>
           <LowBadges ids={s.low.map((i) => i.id)} lang={lang} />
         </section>
@@ -328,11 +317,11 @@ function EntryCard({
   return (
     <section class={`card entry ${undone ? 'undone' : 'saved'}`}>
       <div class="card-top">
-        <span class="kind-icon" aria-hidden="true">
-          {undone ? '↩️' : '✅'}
+        <span class={`status-icon ${undone ? 'undone' : 'saved'}`} aria-hidden="true">
+          {undone ? <UndoIcon size={26} /> : <CheckCircleIcon size={28} />}
         </span>
         <span class="kind-label">{undone ? t.undone : t.saved}</span>
-        <span class="badge">{KIND_ICON[entry.kind]}</span>
+        <KindIcon kind={entry.kind} size={20} />
       </div>
       {c && <div class="who">{customerName(c, lang)}</div>}
       {entry.amount > 0 && <div class={`amount ${undone ? 'struck' : ''}`}>{rs(entry.amount)}</div>}
@@ -343,7 +332,7 @@ function EntryCard({
       )}
       {it && (
         <div class="sub">
-          {it.icon} {itemName(it, lang)}: {fmt(it.stock)} {unitLabel(lang, it.unit)} {t.left}
+          <ItemMark item={it} lang={lang} size={28} /> {itemName(it, lang)}: {fmt(it.stock)} {unitLabel(lang, it.unit)} {t.left}
           {(it.flaggedLow || it.stock <= it.lowAt) && <span class="badge low">{t.low}</span>}
         </div>
       )}
@@ -352,7 +341,7 @@ function EntryCard({
   )
 }
 
-function Tile({ label, value, tone, icon }: { label: string; value: number; tone: string; icon: string }) {
+function Tile({ label, value, tone, icon }: { label: string; value: number; tone: string; icon: ComponentChildren }) {
   return (
     <div class={`tile ${tone}`}>
       <span class="tile-icon" aria-hidden="true">
@@ -373,7 +362,7 @@ function LowBadges({ ids, lang }: { ids: string[]; lang: Lang }) {
         const it = item(id)
         return it ? (
           <span key={id} class="badge low big">
-            {it.icon} {itemName(it, lang)} · {fmt(it.stock)} {unitLabel(lang, it.unit)}
+            <BoxIcon size={16} /> {itemName(it, lang)} · {fmt(it.stock)} {unitLabel(lang, it.unit)}
           </span>
         ) : null
       })}
@@ -392,9 +381,7 @@ export function ItemRows({ ids, lang }: { ids: string[]; lang: Lang }) {
         const low = it.flaggedLow || it.stock <= it.lowAt
         return (
           <li key={id} class="row">
-            <span class="item-icon" aria-hidden="true">
-              {it.icon}
-            </span>
+            <ItemMark item={it} lang={lang} />
             <span class="row-name">{itemName(it, lang)}</span>
             <span class="row-amt">
               {fmt(it.stock)} {unitLabel(lang, it.unit)}

@@ -2,14 +2,7 @@ import type { Lang } from '../shared/lang'
 import type { Entry } from '../shared/model'
 import { customerName, fmt, itemName, rs, ui, unitLabel } from '../lib/i18n'
 import { editor, shop } from '../lib/state'
-
-export const KIND_ICON: Record<Entry['kind'], string> = {
-  credit: '📕',
-  payment: '💵',
-  sale: '🛒',
-  expense: '💸',
-  stock: '📦',
-}
+import { KindIcon } from './Marks'
 
 export function kindLabel(kind: Entry['kind'], lang: Lang) {
   const t = ui[lang]
@@ -29,9 +22,7 @@ export function EntryRow({ entry, lang }: { entry: Entry; lang: Lang }) {
   return (
     <li>
       <button class="entry-row" onClick={() => (editor.value = { entryId: entry.id })}>
-        <span class={`entry-icon k-${entry.kind}`} aria-hidden="true">
-          {KIND_ICON[entry.kind]}
-        </span>
+        <KindIcon kind={entry.kind} />
         <span class="entry-main">
           <span class="entry-title">{title}</span>
           <span class="entry-sub">

@@ -6,7 +6,7 @@ import { customerName, fmt, itemName, rs, spoken, ui, unitLabel } from '../lib/i
 import { editor, screen, shop } from '../lib/state'
 import { SalesChart } from './Chart'
 import { EntryRow } from './EntryRow'
-import { PhoneIcon } from './icons'
+import { AlertIcon, ArrowRightIcon, BanknoteIcon, BookOpenIcon, PhoneIcon, TrendUpIcon, WalletIcon } from './icons'
 import { TopBar } from './Nav'
 
 const DAY = 86_400_000
@@ -42,10 +42,10 @@ export function Dashboard({ lang }: { lang: Lang }) {
             {t.todayWord}
           </h2>
           <div class="tiles">
-            <Tile icon="🛒" label={t.sales} value={sum.sales} tone="good" />
-            <Tile icon="💸" label={t.expenses} value={sum.expenses} tone="bad" />
-            <Tile icon="📕" label={t.credit} value={sum.creditGiven} tone="warn" />
-            <Tile icon="💵" label={t.collected} value={sum.collected} tone="good" />
+            <Tile icon={<TrendUpIcon size={22} />} label={t.sales} value={sum.sales} tone="good" />
+            <Tile icon={<WalletIcon size={22} />} label={t.expenses} value={sum.expenses} tone="bad" />
+            <Tile icon={<BookOpenIcon size={22} />} label={t.credit} value={sum.creditGiven} tone="warn" />
+            <Tile icon={<BanknoteIcon size={22} />} label={t.collected} value={sum.collected} tone="good" />
           </div>
           <div class="net-row">
             <span>{t.net}</span>
@@ -103,7 +103,7 @@ export function Dashboard({ lang }: { lang: Lang }) {
                     <span class="row-name">
                       {customerName(c, lang)}
                       <small class={`badge ${late ? 'low' : isToday ? 'warn' : 'ok'}`}>
-                        {late ? `⚠ ${t.overdue}` : isToday ? t.todayWord : `${t.dueOn} ${shortDate.format(p.due)}`}
+                        {late ? <><AlertIcon size={14} /> {t.overdue}</> : isToday ? t.todayWord : `${t.dueOn} ${shortDate.format(p.due)}`}
                       </small>
                     </span>
                     <span class="row-amt due">{rs(c.balance)}</span>
@@ -134,7 +134,7 @@ export function Dashboard({ lang }: { lang: Lang }) {
                   onClick={() => (editor.value = { kind: 'stock' })}
                   aria-label={`${itemName(i, lang)} ${fmt(i.stock)} ${unitLabel(lang, i.unit)}`}
                 >
-                  {i.icon} {itemName(i, lang)} · {fmt(i.stock)} {unitLabel(lang, i.unit)}
+                  {itemName(i, lang)} · {fmt(i.stock)} {unitLabel(lang, i.unit)}
                 </button>
               ))}
             </div>
@@ -149,7 +149,7 @@ export function Dashboard({ lang }: { lang: Lang }) {
               {t.recent}
             </h2>
             <button class="link-btn" onClick={() => (screen.value = 'khata')}>
-              {t.seeAll} →
+              {t.seeAll} <ArrowRightIcon size={18} />
             </button>
           </div>
           <ul class="entry-list">
@@ -212,7 +212,7 @@ function Accuracy({ lang }: { lang: Lang }) {
   )
 }
 
-function Tile({ icon, label, value, tone }: { icon: string; label: string; value: number; tone: string }) {
+function Tile({ icon, label, value, tone }: { icon: preact.ComponentChildren; label: string; value: number; tone: string }) {
   return (
     <div class={`tile ${tone}`}>
       <span class="tile-icon" aria-hidden="true">

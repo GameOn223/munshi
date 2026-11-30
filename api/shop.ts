@@ -138,7 +138,7 @@ function cleanItem(raw: unknown): Item | null {
     stock: num(i.stock) ?? 0,
     lowAt: num(i.lowAt) ?? 2,
     price: num(i.price) ?? 0,
-    icon: str(i.icon, 4) ?? '📦',
+    icon: '',
   }
 }
 
