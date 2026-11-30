@@ -32,7 +32,7 @@ export function CallScreen({ lang }: { lang: Lang }) {
   const name = customerName(customer, lang)
 
   return (
-    <div class="call" role="dialog" aria-label={`${t.onCall}: ${name}`}>
+    <div class="call-screen" role="dialog" aria-label={`${t.onCall}: ${name}`}>
       <div class="call-head">
         <span class="badge sim">{t.simulated}</span>
         <div class={`call-avatar ${c.status === 'ringing' ? 'ringing' : ''}`}>{name.charAt(0)}</div>

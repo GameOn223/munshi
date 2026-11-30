@@ -3,6 +3,7 @@ import type { Lang } from '../shared/lang'
 import { chooseLang, greet, listenForLanguage } from '../lib/controller'
 import { LANG_LABEL } from '../lib/i18n'
 import { MicIcon } from './icons'
+import { Logo, Wordmark } from './Logo'
 
 const LANG_HINT: Record<Lang, string> = {
   hi: 'रमेश को 400 उधार',
@@ -26,10 +27,10 @@ export function Onboarding() {
   if (step === 'hello') {
     return (
       <main class="onboard">
-        <div class="logo" aria-hidden="true">
-          🧾
-        </div>
-        <h1>मुंशी · Munshi</h1>
+        <Logo size={132} />
+        <h1>
+          <Wordmark size={38} />
+        </h1>
         <p class="tagline">बोलिए, हिसाब हो जाएगा · બોલો, હિસાબ થઈ જશે</p>
         <button class="btn start" onClick={() => void start()}>
           🙏 नमस्ते · Start

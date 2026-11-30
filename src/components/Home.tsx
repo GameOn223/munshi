@@ -1,38 +1,21 @@
 import { useState } from 'preact/hooks'
 import type { Lang } from '../shared/lang'
-import { lowStock } from '../shared/ledger'
 import { send } from '../lib/controller'
-import { shopNameFor, spoken, ui } from '../lib/i18n'
-import { micBlocked, overlay, phase, shop, transcript, typing, view } from '../lib/state'
-import { BookIcon, GlobeIcon, HelpIcon, KeyboardIcon, SendIcon, UndoIcon } from './icons'
+import { spoken, ui } from '../lib/i18n'
+import { editor, micBlocked, phase, transcript, typing, view } from '../lib/state'
+import { KeyboardIcon, SendIcon, UndoIcon } from './icons'
 import { MicButton, Waveform } from './Mic'
+import { TopBar } from './Nav'
 import { ViewCard } from './ViewCard'
 
 export function Home({ lang }: { lang: Lang }) {
   const t = ui[lang]
   const p = phase.value
-  const lowCount = lowStock(shop.value).length
   const status = p === 'listening' ? t.listening : p === 'thinking' ? t.thinking : t.speak
 
   return (
     <main class="home">
-      <header class="top">
-        <div class="shop">
-          <span aria-hidden="true">🏪</span> {shopNameFor(shop.value.name, lang)}
-        </div>
-        <nav class="top-actions">
-          <button class="icon-btn" aria-label={t.ledger} onClick={() => (overlay.value = 'ledger')}>
-            <BookIcon size={26} />
-            {lowCount > 0 && <span class="dot">{lowCount}</span>}
-          </button>
-          <button class="icon-btn" aria-label={t.help} onClick={() => (overlay.value = 'help')}>
-            <HelpIcon size={26} />
-          </button>
-          <button class="icon-btn" aria-label={t.chooseLang} onClick={() => (overlay.value = 'lang')}>
-            <GlobeIcon size={26} />
-          </button>
-        </nav>
-      </header>
+      <TopBar lang={lang} />
 
       <section class="stage" aria-live="polite">
         <ViewCard view={view.value} lang={lang} />
@@ -62,6 +45,9 @@ export function Home({ lang }: { lang: Lang }) {
           </button>
           <button class="chip" onClick={() => send(spoken.undo[lang])}>
             <UndoIcon size={18} /> {t.undo}
+          </button>
+          <button class="chip" onClick={() => (editor.value = {})}>
+            ✍️ {t.addEntry}
           </button>
           <button
             class={`chip ${typing.value ? 'on' : ''}`}

@@ -5,8 +5,11 @@ import type { Lang } from '../shared/lang'
 import type { Entry } from '../shared/model'
 import { send } from '../lib/controller'
 import { customerName, fmt, itemName, rs, SAMPLES, spoken, ui, unitLabel } from '../lib/i18n'
+import { dailySeries, periodSummary } from '../shared/ledger'
 import { phase, reply, shop } from '../lib/state'
+import { SalesChart } from './Chart'
 import { CheckIcon, PhoneIcon, SendIcon, XIcon } from './icons'
+import { Logo } from './Logo'
 
 const KIND_ICON: Record<string, string> = {
   credit: '📕',
@@ -37,7 +40,7 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
   const said = text ? (
     <p class="said">
       <span class="said-icon" aria-hidden="true">
-        🧾
+        <Logo size={34} title="" />
       </span>
       {text}
     </p>
@@ -103,6 +106,24 @@ export function ViewCard({ view, lang }: { view: View; lang: Lang }) {
     case 'saved':
     case 'undone':
       return <EntryCard entry={view.entry} undone={view.type === 'undone'} lang={lang} said={said} />
+
+    case 'period': {
+      const p = periodSummary(shop.value, view.days)
+      return (
+        <section class="card">
+          {said}
+          <div class="card-head">
+            <h2 class="card-title">{t.period.replace('{n}', String(view.days))}</h2>
+            <strong class="card-figure">{rs(p.sales)}</strong>
+          </div>
+          {view.days <= 14 && <SalesChart points={dailySeries(shop.value, view.days)} lang={lang} height={170} />}
+          <div class="tiles">
+            <Tile label={t.expenses} value={p.expenses} tone="bad" icon="💸" />
+            <Tile label={t.credit} value={p.creditGiven} tone="warn" icon="📕" />
+          </div>
+        </section>
+      )
+    }
 
     case 'summary': {
       const s = view.summary

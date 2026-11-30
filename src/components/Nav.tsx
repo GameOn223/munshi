@@ -1,0 +1,58 @@
+import type { Lang } from '../shared/lang'
+import { lowStock } from '../shared/ledger'
+import { shopNameFor, ui } from '../lib/i18n'
+import { overlay, screen, shop, type Screen } from '../lib/state'
+import { BookIcon, ChartIcon, GlobeIcon, HelpIcon, MicIcon } from './icons'
+import { Logo } from './Logo'
+
+export function TopBar({ lang }: { lang: Lang }) {
+  const t = ui[lang]
+  return (
+    <header class="top">
+      <div class="brand">
+        <Logo size={36} />
+        <div class="brand-text">
+          <span class="brand-shop">{shopNameFor(shop.value.name, lang)}</span>
+          <span class="brand-app">मुंशी · Munshi</span>
+        </div>
+      </div>
+      <nav class="top-actions">
+        <button class="icon-btn" aria-label={t.help} onClick={() => (overlay.value = 'help')}>
+          <HelpIcon size={26} />
+        </button>
+        <button class="icon-btn" aria-label={t.chooseLang} onClick={() => (overlay.value = 'lang')}>
+          <GlobeIcon size={26} />
+        </button>
+      </nav>
+    </header>
+  )
+}
+
+export function BottomNav({ lang }: { lang: Lang }) {
+  const t = ui[lang]
+  const low = lowStock(shop.value).length
+  const tabs: { id: Screen; label: string; icon: preact.JSX.Element; badge?: number }[] = [
+    { id: 'home', label: t.home, icon: <MicIcon size={26} /> },
+    { id: 'dashboard', label: t.dashboard, icon: <ChartIcon size={26} /> },
+    { id: 'khata', label: t.ledger, icon: <BookIcon size={26} />, badge: low },
+  ]
+  return (
+    <nav class="bottom-nav" aria-label="Munshi">
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          class={screen.value === tab.id ? 'on' : ''}
+          aria-current={screen.value === tab.id ? 'page' : undefined}
+          onClick={() => {
+            screen.value = tab.id
+            window.scrollTo({ top: 0 })
+          }}
+        >
+          {tab.icon}
+          <span>{tab.label}</span>
+          {tab.badge ? <span class="dot">{tab.badge}</span> : null}
+        </button>
+      ))}
+    </nav>
+  )
+}

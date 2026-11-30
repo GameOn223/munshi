@@ -19,6 +19,7 @@ import {
   pending,
   phase,
   reply,
+  screen,
   shop,
   transcript,
   typing,
@@ -82,6 +83,8 @@ export async function send(text: string, alternatives: string[] = []) {
   if (!l || !clean || phase.value === 'thinking') return
   active?.abort()
   stopSpeaking()
+  // Replies and cards live on the home screen, wherever the request came from.
+  screen.value = 'home'
   transcript.value = clean
   phase.value = 'thinking'
   try {

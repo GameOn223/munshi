@@ -1,7 +1,7 @@
 import { effect, signal } from '@preact/signals'
 import type { Pending, Turn, View } from '../shared/agent'
 import { isLang, type CallOutcome, type Lang } from '../shared/lang'
-import type { Shop } from '../shared/model'
+import type { EntryKind, Shop } from '../shared/model'
 import { seedShop } from '../shared/seed'
 
 const SHOP_KEY = 'munshi.shop.v1'
@@ -46,7 +46,20 @@ effect(() => {
 })
 
 export type Phase = 'idle' | 'listening' | 'thinking'
-export type Overlay = null | 'ledger' | 'help' | 'call' | 'lang'
+export type Overlay = null | 'help' | 'call' | 'lang'
+export type Screen = 'home' | 'dashboard' | 'khata'
+
+export const screen = signal<Screen>('home')
+/** Open entry form: no entryId means a new entry. */
+export const editor = signal<null | { entryId?: string; kind?: EntryKind }>(null)
+export const toast = signal('')
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+export function showToast(text: string) {
+  toast.value = text
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = ''), 2200)
+}
 
 export interface CallLine {
   who: 'munshi' | 'customer'
