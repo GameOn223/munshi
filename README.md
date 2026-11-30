@@ -21,6 +21,12 @@ Built for the Small business track of *India Runs on Voice* (Scaler x Wispr Flow
 
 The help button in the app lists eight of these so judges can tap instead of speak.
 
+## Screens
+
+- **Speak** is the home screen: one big mic, the live transcript, and a card for whatever Munshi answered.
+- **Dashboard** shows today's sales, expenses, credit given and money collected, net for the day, total udhaar with one-tap reminder calls, a 7-day sales chart (tap a bar for the exact amount), payment promises with overdue ones flagged, low stock and recent entries.
+- **Ledger** (khata) lists every entry by day with filters by kind or customer, plus customers and stock. Tap any entry to edit or delete it, or use **+ New entry** to add one by hand. Editing and deleting reverse exactly what the entry changed, even for old entries, so balances and stock stay right. Big amounts ask for a second tap, and deleting asks twice.
+
 ## How it works
 
 ```
@@ -34,7 +40,7 @@ shop data in localStorage  --snapshot-->     tools run the real ledger code
 speak the reply  <--audio--                /api/tts  (Sarvam Bulbul voices)
 ```
 
-Every turn goes to an agent with tools: `record_credit`, `record_payment`, `record_sale`, `add_expense`, `confirm_pending`, `cancel_pending`, `correct_pending`, `update_stock`, `undo_last_entry`, `get_today_summary`, `get_dues`, `get_stock`, `remind_customer` and `teach_alias`. The reminder call is a second agent mode with `log_promise` and `end_call`. The model decides which tools to call and writes its own reply in the owner's language, so nothing it says comes from a template.
+Every turn goes to an agent with tools: `record_credit`, `record_payment`, `record_sale`, `add_expense`, `confirm_pending`, `cancel_pending`, `correct_pending`, `update_stock`, `undo_last_entry`, `get_today_summary`, `get_period_summary`, `get_dues`, `get_stock`, `remind_customer` and `teach_alias`. The reminder call is a second agent mode with `log_promise` and `end_call`. The model decides which tools to call and writes its own reply in the owner's language, so nothing it says comes from a template.
 
 The tools run against a snapshot of the shop that the phone sends with each request. They return a list of mutations, and the phone replays them on its own copy with the same ledger code.
 
@@ -56,7 +62,7 @@ A misheard amount does more damage than no ledger at all, so the rules are enfor
 - Groq runs gpt-oss at several hundred tokens a second. A typical turn is one tool round and one reply.
 - Functions run in Mumbai (`bom1`). The app warms them up on load.
 - Voice replies are fetched with GET, so repeated phrases come from the CDN cache.
-- The client bundle is about 25 KB gzipped, which matters on cheap Android phones.
+- The client bundle is about 31 KB gzipped, which matters on cheap Android phones.
 
 ### Fallbacks
 
