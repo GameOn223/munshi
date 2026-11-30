@@ -99,129 +99,62 @@ function tool(name: string, description: string, properties: object = {}, requir
   }
 }
 
-const customerArg = S('Customer name as spoken, in Latin script, without ji/bhai/ben')
-const amountArg = N('Rupees. Only if the owner actually said an amount; omit otherwise')
-const itemArg = S('Item as spoken, e.g. chawal, rice, ચોખા')
-const qtyArg = N('Quantity in the item unit (kg, packet, litre, dozen, piece). aadha kilo = 0.5')
+// Kept short on purpose: tool schemas are sent with every request and count
+// against the provider's tokens-per-minute limit. Behaviour lives in the prompt.
+const customerArg = S('name in Latin script')
+const amountArg = N('rupees, only if said')
+const itemArg = { type: 'string' }
+const qtyArg = N('in item unit')
+const UNIT_ENUM = { type: 'string', enum: ['kg', 'packet', 'litre', 'dozen', 'piece'] }
 
 export const OWNER_TOOLS: ToolDef[] = [
-  tool(
-    'record_credit',
-    'Propose a credit (udhaar) entry: a customer took goods without paying. Does not save until the owner confirms.',
-    { customer: customerArg, amount: amountArg, item: itemArg, quantity: qtyArg },
-    ['customer'],
-  ),
-  tool(
-    'record_payment',
-    'Propose a payment entry: a customer paid back money they owed (jama, de gaya). Does not save until confirmed.',
-    { customer: customerArg, amount: amountArg },
-    ['customer'],
-  ),
-  tool(
-    'record_sale',
-    'Propose a cash sale entry. Does not save until confirmed.',
-    { amount: amountArg, item: itemArg, quantity: qtyArg },
-  ),
-  tool(
-    'add_expense',
-    'Propose a shop expense (bill, rent, salary, transport). Does not save until confirmed.',
-    { amount: amountArg, note: S('Short purpose, e.g. bijli bill') },
-  ),
-  tool(
-    'confirm_pending',
-    "Save the entry waiting for confirmation. Only when the owner's latest message agrees (haan, sahi, theek, ok, yes, હા, બરાબર).",
-  ),
-  tool('cancel_pending', 'Drop the entry waiting for confirmation because the owner said no or cancel.'),
-  tool(
-    'correct_pending',
-    'Change the entry waiting for confirmation, e.g. "nahi, 500" or "Rakesh tha".',
-    { amount: amountArg, customer: customerArg },
-  ),
+  tool('record_credit', 'Propose udhaar (goods taken on credit).', { customer: customerArg, amount: amountArg, item: itemArg, quantity: qtyArg }, ['customer']),
+  tool('record_payment', 'Propose a payment of dues (jama).', { customer: customerArg, amount: amountArg }, ['customer']),
+  tool('record_sale', 'Propose a cash sale.', { amount: amountArg, item: itemArg, quantity: qtyArg }),
+  tool('add_expense', 'Propose a shop expense.', { amount: amountArg, note: { type: 'string' } }),
+  tool('confirm_pending', 'Save the waiting entry. Only after the owner agrees.'),
+  tool('cancel_pending', 'Drop the waiting entry.'),
+  tool('correct_pending', 'Change the waiting entry.', { amount: amountArg, customer: customerArg }),
   tool(
     'update_stock',
-    'Change stock immediately (no confirmation needed). mode: add = new stock arrived, set = exact amount left, remove = taken out, low = owner says it is running low.',
-    {
-      item: itemArg,
-      mode: { type: 'string', enum: [...STOCK_MODES] },
-      quantity: qtyArg,
-    },
+    'Change stock now. add=arrived, set=exact left, remove=taken out, low=running low.',
+    { item: itemArg, mode: { type: 'string', enum: [...STOCK_MODES] }, quantity: qtyArg },
     ['item', 'mode'],
   ),
-  tool('undo_last_entry', 'Remove the most recently saved entry (wapas karo, undo, galat ho gaya).'),
-  tool(
-    'get_today_summary',
-    "Today's sales, expenses, credit given, money collected and low stock. For 'aaj kitna bika', 'aaj ka hisaab'.",
-  ),
-  tool(
-    'get_period_summary',
-    "Totals over the last few days, with sales per day. For 'is hafte kitna bika', 'pichhle 3 din', 'this week'.",
-    { days: { type: 'integer', description: 'Number of days including today, 2 to 31. This week = 7' } },
-    ['days'],
-  ),
-  tool(
-    'get_dues',
-    'Money owed to the shop. With a customer: their balance and promised date. Without: everyone who owes, largest first.',
-    { customer: customerArg },
-  ),
-  tool(
-    'get_stock',
-    'Stock of one item, or with no item the list of items running low.',
-    { item: itemArg },
-  ),
-  tool(
-    'remind_customer',
-    'Start an automated reminder phone call to a customer about the money they owe.',
-    { customer: customerArg },
-    ['customer'],
-  ),
+  tool('undo_last_entry', 'Remove the last saved entry.'),
+  tool('get_today_summary', "Today's totals and low stock."),
+  tool('get_period_summary', 'Totals and sales per day for the last N days.', { days: { type: 'integer' } }, ['days']),
+  tool('get_dues', 'Who owes; or one customer balance and promise.', { customer: customerArg }),
+  tool('get_stock', 'One item stock, or the low-stock list.', { item: itemArg }),
+  tool('remind_customer', 'Start a reminder phone call.', { customer: customerArg }, ['customer']),
   tool(
     'add_item',
-    'Add a new item the shop sells, e.g. "Maggi 14 rupaye packet, 50 packet hai". Use when update_stock or a sale names an item that does not exist yet.',
+    'Add a new item.',
     {
-      name: S('Item name in Latin script, e.g. Maggi'),
-      unit: { type: 'string', enum: ['kg', 'packet', 'litre', 'dozen', 'piece'] },
-      price: N('Rupees per unit, only if the owner said it'),
-      stock: N('Quantity in stock now, if said'),
-      name_hi: S('Item name in Devanagari'),
-      name_gu: S('Item name in Gujarati script'),
-      name_en: S('Plain English name, e.g. Instant noodles'),
+      name: { type: 'string' },
+      unit: UNIT_ENUM,
+      price: N('per unit, only if said'),
+      stock: { type: 'number' },
+      name_hi: { type: 'string' },
+      name_gu: { type: 'string' },
+      name_en: { type: 'string' },
     },
     ['name', 'unit'],
   ),
-  tool(
-    'add_customer',
-    'Add a customer, optionally with their mobile number, e.g. "naya grahak Suresh, number 9876543210".',
-    { customer: customerArg, phone: S('10-digit mobile number if said') },
-    ['customer'],
-  ),
-  tool(
-    'update_customer',
-    "Save or change a customer's mobile number, e.g. \"Ramesh ka number 98765 43210\".",
-    { customer: customerArg, phone: S('Mobile number as spoken') },
-    ['customer', 'phone'],
-  ),
-  tool(
-    'set_shop_upi',
-    "Save the shop's UPI ID used in payment links, e.g. \"mera UPI sharmastore@okaxis hai\".",
-    { upi: S('UPI ID like name@bank') },
-    ['upi'],
-  ),
+  tool('add_customer', 'Add a customer.', { customer: customerArg, phone: { type: 'string' } }, ['customer']),
+  tool('update_customer', "Save a customer's mobile number.", { customer: customerArg, phone: { type: 'string' } }, ['customer', 'phone']),
+  tool('set_shop_upi', "Save the shop's UPI ID.", { upi: { type: 'string' } }, ['upi']),
   tool(
     'send_whatsapp',
-    "Prepare a WhatsApp message to a customer that the owner sends with one tap. purpose reminder = polite note about dues with a UPI pay link; statement = their recent entries and balance. Write message yourself in the owner's language, warm and respectful, 1-2 short sentences, greeting the customer by name and naming the shop. Do not write any amount other than their exact balance; the balance and pay link are added automatically.",
+    'Prepare a WhatsApp message; balance and pay link are added automatically.',
     {
       customer: customerArg,
       purpose: { type: 'string', enum: ['reminder', 'statement'] },
-      message: S('The greeting and request, without the pay link'),
+      message: S("1-2 warm sentences in the owner's language, no amounts"),
     },
     ['customer', 'purpose', 'message'],
   ),
-  tool(
-    'teach_alias',
-    'Remember another word the owner uses for an item or customer. "chawal ko tandul bhi bolta hoon" = alias tandul, item chawal. Use earlier turns to work out what "isko" refers to.',
-    { alias: S('The new word'), item: itemArg, customer: customerArg },
-    ['alias'],
-  ),
+  tool('teach_alias', 'Remember another word for an item or customer.', { alias: { type: 'string' }, item: itemArg, customer: customerArg }, ['alias']),
 ]
 
 export const CALL_TOOLS: ToolDef[] = [

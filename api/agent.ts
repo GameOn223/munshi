@@ -85,6 +85,8 @@ export async function POST(req: Request) {
 
   try {
     let reply = ''
+    // Models often handle a second part of the sentence in a follow-up step,
+    // so tools stay available on every step except the last.
     for (let step = 0; step < MAX_STEPS; step++) {
       const lastStep = step === MAX_STEPS - 1
       const r = await chat(messages, lastStep ? [] : tools)

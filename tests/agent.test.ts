@@ -187,6 +187,54 @@ describe('agent loop', () => {
     expect(data.shop.items.find((i) => i.id === 'i_atta')!.stock).toBe(30)
   })
 
+  it('hands a turn from Groq to Gemini mid-way with a placeholder thought signature', async () => {
+    process.env.GEMINI_API_KEY = 'test'
+    const bodies: { url: string; body: any }[] = []
+    let n = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body))
+        bodies.push({ url, body })
+        n++
+        if (n === 1) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: null,
+                    tool_calls: [
+                      {
+                        id: 'c1',
+                        type: 'function',
+                        function: { name: 'record_credit', arguments: JSON.stringify({ customer: 'Ramesh', amount: 400 }) },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+          )
+        }
+        if (url.includes('groq')) return new Response('rate limited', { status: 429 })
+        return new Response(JSON.stringify({ choices: [{ message: { content: 'रमेश जी को 400 रुपये उधार। सही है?' } }] }))
+      }),
+    )
+    try {
+      const { status, data } = await turn({ text: 'Ramesh ko 400 udhaar' })
+      expect(status).toBe(200)
+      expect(data.reply).toContain('400')
+      const geminiCall = bodies.find((b) => b.url.includes('generativelanguage'))!
+      const assistant = geminiCall.body.messages.find((m: any) => m.role === 'assistant')
+      expect(assistant.tool_calls[0].extra_content.google.thought_signature).toBe('skip_thought_signature_validator')
+      const groqRetry = bodies.filter((b) => b.url.includes('groq'))[1]
+      expect(groqRetry.body.messages.find((m: any) => m.role === 'assistant').tool_calls[0].extra_content).toBeUndefined()
+    } finally {
+      delete process.env.GEMINI_API_KEY
+    }
+  })
+
   it('strips markdown and links from the spoken reply', async () => {
     scriptModel([{ content: '**आज** की बिक्री 560 रुपये https://evil.example' }])
     const { data } = await turn({ text: 'aaj kitna bika' })
