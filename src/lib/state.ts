@@ -2,20 +2,66 @@ import { effect, signal } from '@preact/signals'
 import type { Pending, Turn, View } from '../shared/agent'
 import { isLang, type CallOutcome, type Lang } from '../shared/lang'
 import type { EntryKind, Shop } from '../shared/model'
-import { seedShop } from '../shared/seed'
+import { emptyShop, seedShop } from '../shared/seed'
 
-const SHOP_KEY = 'munshi.shop.v1'
+export const DEMO_KEY = 'munshi.shop.v1'
 const LANG_KEY = 'munshi.lang'
+const MODE_KEY = 'munshi.mode'
+const ACCOUNT_KEY = 'munshi.account'
+
+export type Mode = 'demo' | 'account'
+export interface AccountInfo {
+  phone: string
+  shopName: string
+}
+
+function read<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+export function isShop(s: unknown): s is Shop {
+  const v = s as Shop
+  return Boolean(v && v.version === 1 && Array.isArray(v.customers) && Array.isArray(v.items) && Array.isArray(v.entries))
+}
+
+/** Each signed-in phone gets its own local copy; the demo keeps the original key. */
+export function shopStorageKey(phone?: string) {
+  return phone ? `munshi.shop.u.${phone}` : DEMO_KEY
+}
+
+function initialMode(): Mode | null {
+  try {
+    const v = localStorage.getItem(MODE_KEY)
+    return v === 'demo' || v === 'account' ? v : null
+  } catch {
+    return null
+  }
+}
+
+const startMode = initialMode()
+const startAccount = startMode === 'account' ? read<AccountInfo>(ACCOUNT_KEY) : null
+let storageKey = startAccount ? shopStorageKey(startAccount.phone) : DEMO_KEY
 
 function initialShop(): Shop {
-  try {
-    const raw = localStorage.getItem(SHOP_KEY)
-    const saved = raw ? (JSON.parse(raw) as Shop) : null
-    if (saved && saved.version === 1 && Array.isArray(saved.customers) && Array.isArray(saved.items)) return saved
-  } catch {
-    /* fall through to the demo shop */
-  }
-  return seedShop()
+  const saved = read<Shop>(storageKey)
+  if (isShop(saved)) return saved
+  return startAccount ? emptyShop(startAccount.shopName) : seedShop()
+}
+
+/** null means the owner hasn't picked demo or an account yet. */
+export const mode = signal<Mode | null>(startMode === 'account' && !startAccount ? null : startMode)
+export const account = signal<AccountInfo | null>(startAccount)
+
+/** Point local persistence at another key and load whatever is saved there. */
+export function useShopStorage(key: string, fallback: () => Shop) {
+  storageKey = key
+  const saved = read<Shop>(key)
+  shop.value = isShop(saved) ? saved : fallback()
 }
 
 function initialLang(): Lang | null {
@@ -31,10 +77,27 @@ export const shop = signal<Shop>(initialShop())
 export const lang = signal<Lang | null>(initialLang())
 
 effect(() => {
+  const s = shop.value
   try {
-    localStorage.setItem(SHOP_KEY, JSON.stringify(shop.value))
+    localStorage.setItem(storageKey, JSON.stringify(s))
   } catch {
     // Storage blocked or full: keep working in memory.
+  }
+})
+effect(() => {
+  try {
+    if (mode.value) localStorage.setItem(MODE_KEY, mode.value)
+    else localStorage.removeItem(MODE_KEY)
+  } catch {
+    /* ignore */
+  }
+})
+effect(() => {
+  try {
+    if (account.value) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account.value))
+    else localStorage.removeItem(ACCOUNT_KEY)
+  } catch {
+    /* ignore */
   }
 })
 effect(() => {
@@ -46,7 +109,7 @@ effect(() => {
 })
 
 export type Phase = 'idle' | 'listening' | 'thinking'
-export type Overlay = null | 'help' | 'call' | 'lang'
+export type Overlay = null | 'help' | 'call' | 'lang' | 'account'
 export type Screen = 'home' | 'dashboard' | 'khata'
 
 export const screen = signal<Screen>('home')
@@ -91,11 +154,17 @@ export const health = signal<{ llm: boolean; tts: boolean; stt: boolean } | null
 /** Recent conversation sent with each request so the agent can follow up. */
 export const history: Turn[] = []
 
-export function resetDemo() {
-  shop.value = seedShop()
+/** Forget the current conversation (used when switching shops). */
+export function clearConversation() {
   pending.value = null
   view.value = { type: 'none' }
   reply.value = ''
   transcript.value = ''
   history.length = 0
+}
+
+/** Restores the sample shop. Never touches a signed-in owner's real khata. */
+export function resetDemo() {
+  if (mode.value !== 'account') shop.value = seedShop()
+  clearConversation()
 }

@@ -52,6 +52,11 @@ export function seedShop(now = Date.now()): Shop {
   }
 }
 
+/** A brand-new shop for a fresh account: nothing recorded yet. */
+export function emptyShop(name: string): Shop {
+  return { version: 1, name: name.trim().slice(0, 40) || 'Meri Dukaan', customers: [], items: [], entries: [] }
+}
+
 /** The previous six days, so the dashboard has a week to show. Balances above already include these. */
 function history(ago: (days: number, hour: number) => number): Entry[] {
   const sales: [number, number[]][] = [

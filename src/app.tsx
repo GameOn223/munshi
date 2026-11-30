@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks'
+import { AccountSheet, Auth } from './components/Auth'
 import { CallScreen } from './components/Call'
 import { Dashboard } from './components/Dashboard'
 import { EntryEditor } from './components/EntryEditor'
@@ -7,12 +8,14 @@ import { Khata } from './components/Khata'
 import { BottomNav } from './components/Nav'
 import { Onboarding } from './components/Onboarding'
 import { HelpSheet, LangSheet } from './components/Sheets'
+import { initAccount } from './lib/account'
 import { warmUp } from './lib/controller'
-import { editor, lang, overlay, screen, toast } from './lib/state'
+import { editor, lang, mode, overlay, screen, toast } from './lib/state'
 
 export function App() {
   useEffect(() => {
     warmUp()
+    void initAccount()
   }, [])
 
   useEffect(() => {
@@ -21,6 +24,7 @@ export function App() {
 
   const l = lang.value
   if (!l) return <Onboarding />
+  if (!mode.value) return <Auth lang={l} />
 
   const ed = editor.value
   return (
@@ -32,6 +36,7 @@ export function App() {
       {ed && <EntryEditor key={ed.entryId ?? `new-${ed.kind ?? ''}`} lang={l} />}
       {overlay.value === 'help' && <HelpSheet lang={l} />}
       {overlay.value === 'lang' && <LangSheet lang={l} />}
+      {overlay.value === 'account' && <AccountSheet lang={l} />}
       {overlay.value === 'call' && <CallScreen lang={l} />}
       {toast.value && (
         <div class="toast" role="status">
