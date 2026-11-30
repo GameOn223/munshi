@@ -25,6 +25,7 @@ export type View =
   | { type: 'saved'; entry: Entry }
   | { type: 'undone'; entry: Entry }
   | { type: 'summary'; summary: DaySummary }
+  | { type: 'period'; days: number }
   | { type: 'dues'; customerIds: string[]; total: number }
   | { type: 'customer'; customerId: string }
   | { type: 'stock'; itemIds: string[] }
@@ -59,10 +60,11 @@ export interface AgentResponse {
   call?: { ended: boolean; outcome?: CallOutcome; ownerReport?: string }
 }
 
-/** Keep the snapshot small: today's entries plus the latest one for undo. */
+/** Keep the snapshot small: the last month of entries plus the latest one for undo. */
 export function snapshot(shop: Shop, dayStart: number): Shop {
-  const today = shop.entries.filter((e) => e.at >= dayStart)
+  const from = dayStart - 30 * 86_400_000
+  const recent = shop.entries.filter((e) => e.at >= from)
   const last = shop.entries.at(-1)
-  const entries = last && !today.includes(last) ? [...today, last] : today
-  return { ...shop, entries: entries.slice(-200) }
+  const entries = last && !recent.includes(last) ? [...recent, last] : recent
+  return { ...shop, entries: entries.slice(-400) }
 }

@@ -9,7 +9,9 @@ import { CALL_OUTCOMES, STOCK_MODES } from '../../src/shared/lang.js'
 import {
   applyMutation,
   BIG_AMOUNT,
+  dailySeries,
   lowStock,
+  periodSummary,
   summary,
   totalDue,
   undoLast,
@@ -142,6 +144,12 @@ export const OWNER_TOOLS: ToolDef[] = [
     "Today's sales, expenses, credit given, money collected and low stock. For 'aaj kitna bika', 'aaj ka hisaab'.",
   ),
   tool(
+    'get_period_summary',
+    "Totals over the last few days, with sales per day. For 'is hafte kitna bika', 'pichhle 3 din', 'this week'.",
+    { days: { type: 'integer', description: 'Number of days including today, 2 to 31. This week = 7' } },
+    ['days'],
+  ),
+  tool(
     'get_dues',
     'Money owed to the shop. With a customer: their balance and promised date. Without: everyone who owes, largest first.',
     { customer: customerArg },
@@ -208,6 +216,8 @@ export function runTool(s: Session, name: string, args: Args): Result {
         return undoEntry(s)
       case 'get_today_summary':
         return todaySummary(s)
+      case 'get_period_summary':
+        return period(s, args)
       case 'get_dues':
         return dues(s, args)
       case 'get_stock':
@@ -503,6 +513,24 @@ function todaySummary(s: Session): Result {
     collected: sum.collected,
     entries_today: sum.entries,
     low_stock: sum.low.map(describeItem),
+  }
+}
+
+function period(s: Session, a: Args): Result {
+  const raw = typeof a.days === 'number' ? Math.round(a.days) : 7
+  const days = Math.min(31, Math.max(2, raw))
+  const t = periodSummary(s.shop, days, s.now, s.dayStart)
+  s.show({ type: 'period', days })
+  return {
+    days,
+    sales: t.sales,
+    expenses: t.expenses,
+    credit_given: t.creditGiven,
+    collected: t.collected,
+    sales_by_day: dailySeries(s.shop, days, s.now, s.dayStart).map((p) => ({
+      date: new Date(p.day + DAY / 2).toISOString().slice(0, 10),
+      sales: p.sales,
+    })),
   }
 }
 

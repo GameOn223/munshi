@@ -127,6 +127,14 @@ describe('stock, queries and calls', () => {
     expect(s.shop.customers.find((c) => c.id === 'c_ramesh')!.promise?.due).toBe(DAY_START + 86_400_000)
   })
 
+  it('summarises the last week by day', () => {
+    const s = turn('is hafte kitna bika')
+    const r = runTool(s, 'get_period_summary', { days: 7 }) as { sales: number; sales_by_day: unknown[] }
+    expect(r.sales).toBe(12700)
+    expect(r.sales_by_day).toHaveLength(7)
+    expect(s.view).toEqual({ type: 'period', days: 7 })
+  })
+
   it('summarises today with the phone midnight', () => {
     const s = turn('aaj ka hisaab')
     expect(runTool(s, 'get_today_summary', {})).toMatchObject({ sales: 560, collected: 200, expenses: 150 })
