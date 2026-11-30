@@ -1,4 +1,4 @@
-import { BCP47, isLang } from '../src/shared/actions.js'
+import { BCP47, isLang } from '../src/shared/lang.js'
 import { fail, rateLimited } from './_lib/http.js'
 
 const SARVAM_TTS = 'https://api.sarvam.ai/text-to-speech'

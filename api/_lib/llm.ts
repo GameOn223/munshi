@@ -1,88 +1,41 @@
-// Calls the fastest configured model first and falls through on errors or rate limits.
+// OpenAI-style chat with tool calling. Groq and Gemini both expose this format,
+// so the agent can fall through providers without caring which one answers.
 
-export interface JsonCall {
-  system: string
-  user: string
-  schema: object
-  schemaName: string
+export interface ToolCall {
+  id: string
+  type: 'function'
+  function: { name: string; arguments: string }
+}
+
+export type Message =
+  | { role: 'system' | 'user'; content: string }
+  | { role: 'assistant'; content: string | null; tool_calls?: ToolCall[] }
+  | { role: 'tool'; tool_call_id: string; content: string }
+
+export interface ToolDef {
+  type: 'function'
+  function: { name: string; description: string; parameters: object }
+}
+
+export interface ChatResult {
+  content: string
+  toolCalls: ToolCall[]
+  via: string
 }
 
 interface Provider {
   name: string
-  run(call: JsonCall, signal: AbortSignal): Promise<unknown>
+  url: string
+  key: string
+  model: string
+  extra: Record<string, unknown>
 }
-
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
-const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
 
 export class ProviderError extends Error {
   status: number
   constructor(message: string, status: number) {
     super(message)
     this.status = status
-  }
-}
-
-function groq(model: string, key: string): Provider {
-  return {
-    name: `groq:${model}`,
-    async run(call, signal) {
-      const body = (strict: boolean) => ({
-        model,
-        temperature: 0,
-        max_completion_tokens: 700,
-        reasoning_effort: 'low',
-        messages: [
-          { role: 'system', content: call.system },
-          { role: 'user', content: call.user },
-        ],
-        response_format: strict
-          ? {
-              type: 'json_schema',
-              json_schema: { name: call.schemaName, strict: true, schema: call.schema },
-            }
-          : { type: 'json_object' },
-      })
-      let res = await post(GROQ_URL, key, body(true), signal)
-      // Some models reject strict schemas; JSON mode plus server-side cleanup still works.
-      if (res.status === 400) res = await post(GROQ_URL, key, body(false), signal)
-      if (!res.ok) throw new ProviderError(`${model} ${res.status} ${await safeText(res)}`, res.status)
-      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
-      return parseJson(data.choices?.[0]?.message?.content)
-    },
-  }
-}
-
-function gemini(model: string, key: string): Provider {
-  return {
-    name: `gemini:${model}`,
-    async run(call, signal) {
-      const res = await fetch(`${GEMINI_URL}/${model}:generateContent`, {
-        method: 'POST',
-        signal,
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [
-              {
-                text: `${call.system}\n\nReply with JSON matching this JSON Schema:\n${JSON.stringify(call.schema)}`,
-              },
-            ],
-          },
-          contents: [{ role: 'user', parts: [{ text: call.user }] }],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: 'application/json',
-            maxOutputTokens: 700,
-          },
-        }),
-      })
-      if (!res.ok) throw new ProviderError(`${model} ${res.status} ${await safeText(res)}`, res.status)
-      const data = (await res.json()) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[]
-      }
-      return parseJson(data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join(''))
-    },
   }
 }
 
@@ -93,51 +46,78 @@ export function providers(env = process.env): Provider[] {
       .split(',')
       .map((m) => m.trim())
       .filter(Boolean)
-    for (const m of models) list.push(groq(m, env.GROQ_API_KEY))
+    for (const model of models) {
+      list.push({
+        name: `groq:${model}`,
+        url: 'https://api.groq.com/openai/v1/chat/completions',
+        key: env.GROQ_API_KEY,
+        model,
+        extra: model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {},
+      })
+    }
   }
   if (env.GEMINI_API_KEY) {
-    list.push(gemini(env.GEMINI_MODEL || 'gemini-flash-lite-latest', env.GEMINI_API_KEY))
+    const model = env.GEMINI_MODEL || 'gemini-flash-lite-latest'
+    list.push({
+      name: `gemini:${model}`,
+      url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+      key: env.GEMINI_API_KEY,
+      model,
+      extra: {},
+    })
   }
   return list
 }
 
-export async function callJson(call: JsonCall, timeoutMs = 7000): Promise<{ data: unknown; via: string }> {
-  const chain = providers()
-  if (!chain.length) throw new ProviderError('No language model is configured', 503)
+/** Providers that failed recently are skipped for a while so we don't pay their timeout twice. */
+const cooldown = new Map<string, number>()
+
+export async function chat(
+  messages: Message[],
+  tools: ToolDef[],
+  opts: { timeoutMs?: number; maxTokens?: number } = {},
+): Promise<ChatResult> {
+  const all = providers()
+  if (!all.length) throw new ProviderError('No language model is configured', 503)
+  const now = Date.now()
+  const ready = all.filter((p) => (cooldown.get(p.name) ?? 0) < now)
+  const chain = ready.length ? ready : all
   const errors: string[] = []
+
   for (const p of chain) {
     try {
-      const data = await p.run(call, AbortSignal.timeout(timeoutMs))
-      return { data, via: p.name }
+      const res = await fetch(p.url, {
+        method: 'POST',
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${p.key}` },
+        body: JSON.stringify({
+          model: p.model,
+          messages,
+          temperature: 0.2,
+          max_completion_tokens: opts.maxTokens ?? 600,
+          ...(tools.length ? { tools, tool_choice: 'auto', parallel_tool_calls: true } : {}),
+          ...p.extra,
+        }),
+      })
+      if (!res.ok) {
+        const body = (await res.text()).slice(0, 300)
+        if (res.status === 429 || res.status >= 500) cooldown.set(p.name, Date.now() + 30_000)
+        throw new ProviderError(`${res.status} ${body}`, res.status)
+      }
+      const data = (await res.json()) as {
+        choices?: { message?: { content?: string | null; tool_calls?: ToolCall[] } }[]
+      }
+      const msg = data.choices?.[0]?.message
+      return {
+        content: (msg?.content ?? '').trim(),
+        toolCalls: (msg?.tool_calls ?? []).filter((t) => t?.function?.name),
+        via: p.name,
+      }
     } catch (err) {
+      if (err instanceof Error && err.name === 'TimeoutError') cooldown.set(p.name, Date.now() + 30_000)
       errors.push(`${p.name}: ${err instanceof Error ? err.message : String(err)}`)
     }
   }
   console.error('All providers failed', errors)
   throw new ProviderError('All language models failed', 502)
-}
-
-async function post(url: string, key: string, body: unknown, signal: AbortSignal) {
-  return fetch(url, {
-    method: 'POST',
-    signal,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify(body),
-  })
-}
-
-function parseJson(text: string | undefined): unknown {
-  if (!text) throw new Error('empty model reply')
-  const start = text.indexOf('{')
-  const end = text.lastIndexOf('}')
-  if (start < 0 || end < start) throw new Error('model reply had no JSON')
-  return JSON.parse(text.slice(start, end + 1))
-}
-
-async function safeText(res: Response) {
-  try {
-    return (await res.text()).slice(0, 300)
-  } catch {
-    return ''
-  }
 }
