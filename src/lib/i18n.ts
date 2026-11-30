@@ -53,6 +53,21 @@ export const fixed = {
     hi: 'मेरी तरफ़ कुछ गड़बड़ हुई। दोबारा बोलिए।',
     gu: 'મારી બાજુ કંઈક ગડબડ થઈ. ફરી બોલો.',
   },
+  noKey: {
+    en: 'The AI key is not set on this server, so I cannot understand voice yet. You can still add entries by hand.',
+    hi: 'इस सर्वर पर AI की चाबी नहीं लगी है, इसलिए अभी आवाज़ नहीं समझ सकता। हाथ से एंट्री कर सकते हैं।',
+    gu: 'આ સર્વર પર AI ની ચાવી નથી, એટલે હજી અવાજ સમજી શકતો નથી. હાથથી એન્ટ્રી કરી શકો છો.',
+  },
+  signedOut: {
+    en: 'Your session ended. Please log in again or open the demo.',
+    hi: 'आपका सेशन खत्म हो गया। दोबारा लॉगिन करें या डेमो खोलें।',
+    gu: 'તમારું સેશન પૂરું થયું. ફરી લૉગિન કરો કે ડેમો ખોલો.',
+  },
+  conflict: {
+    en: 'The khata changed on another phone. Please say it again.',
+    hi: 'खाता दूसरे फ़ोन पर बदला गया। एक बार फिर बोलिए।',
+    gu: 'ખાતું બીજા ફોન પર બદલાયું. ફરી એક વાર બોલો.',
+  },
   micDenied: {
     en: 'No microphone access. Please type instead.',
     hi: 'माइक की इजाज़त नहीं मिली। लिखकर बताइए।',

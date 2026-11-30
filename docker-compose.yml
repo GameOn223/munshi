@@ -1,0 +1,17 @@
+# docker compose up --build   ->   http://localhost:3000
+# Starts with no keys at all: data is kept in memory and voice says the AI key
+# is missing. Put keys in a .env file next to this one to switch features on.
+services:
+  munshi:
+    build: .
+    image: munshi:latest
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+    restart: unless-stopped

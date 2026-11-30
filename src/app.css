@@ -1729,6 +1729,16 @@ button.badge {
   color: var(--muted);
 }
 
+.key-banner {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 2px solid #f0d08a;
+  font-weight: 700;
+}
+
 /* ---------- toast ---------- */
 
 .toast {

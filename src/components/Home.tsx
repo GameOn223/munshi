@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks'
 import type { Lang } from '../shared/lang'
 import { send } from '../lib/controller'
-import { spoken, ui } from '../lib/i18n'
-import { editor, micBlocked, phase, transcript, typing, view } from '../lib/state'
+import { fixed, spoken, ui } from '../lib/i18n'
+import { editor, health, micBlocked, phase, transcript, typing, view } from '../lib/state'
 import { KeyboardIcon, SendIcon, UndoIcon } from './icons'
 import { MicButton, Waveform } from './Mic'
 import { TopBar } from './Nav'
@@ -18,6 +18,11 @@ export function Home({ lang }: { lang: Lang }) {
       <TopBar lang={lang} />
 
       <section class="stage" aria-live="polite">
+        {health.value && !health.value.llm && (
+          <p class="key-banner" role="status">
+            🔑 {fixed.noKey[lang]}
+          </p>
+        )}
         <ViewCard view={view.value} lang={lang} />
       </section>
 
