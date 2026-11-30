@@ -4,14 +4,15 @@ import { whoOwes } from '../shared/ledger'
 import type { Entry, EntryKind } from '../shared/model'
 import { startOfDay } from '../shared/seed'
 import { send } from '../lib/controller'
-import { customerName, rs, spoken, ui } from '../lib/i18n'
-import { editor, resetDemo, shop } from '../lib/state'
+import { customerName, fmt, itemName, rs, spoken, ui, unitLabel } from '../lib/i18n'
+import { editor, mode, resetDemo, shop } from '../lib/state'
 import { EntryRow, KIND_ICON, kindLabel } from './EntryRow'
 import { BoxIcon, ChartIcon, PhoneIcon, UsersIcon } from './icons'
 import { TopBar } from './Nav'
-import { ItemRows } from './ViewCard'
+import { CustomerForm, ItemForm, ShopForm } from './PeopleForms'
 
 type Tab = 'entries' | 'customers' | 'stock'
+type Form = null | { type: 'customer'; id?: string } | { type: 'item'; id?: string } | { type: 'shop' }
 const DAY = 86_400_000
 
 export function Khata({ lang }: { lang: Lang }) {
@@ -19,6 +20,7 @@ export function Khata({ lang }: { lang: Lang }) {
   const [tab, setTab] = useState<Tab>('entries')
   const [kind, setKind] = useState<EntryKind | 'all'>('all')
   const [customerId, setCustomerId] = useState<string | null>(null)
+  const [form, setForm] = useState<Form>(null)
   const s = shop.value
 
   const filtered = s.entries
@@ -92,16 +94,27 @@ export function Khata({ lang }: { lang: Lang }) {
             ) : (
               <p class="muted empty">{t.none}</p>
             )}
-            <button
-              class="btn ghost danger"
-              onClick={() => {
-                resetDemo()
-                setCustomerId(null)
-              }}
-            >
-              {t.reset}
-            </button>
+            {mode.value === 'demo' && (
+              <button
+                class="btn ghost danger"
+                onClick={() => {
+                  resetDemo()
+                  setCustomerId(null)
+                }}
+              >
+                {t.reset}
+              </button>
+            )}
           </>
+        )}
+
+        {tab === 'customers' && (
+          <button class="card shop-card" onClick={() => setForm({ type: 'shop' })}>
+            <span class="row-name">🏪 {t.shopSettings}</span>
+            <span class={`badge ${s.upi ? 'ok' : 'warn'}`}>
+              {t.upiId}: {s.upi ?? '—'}
+            </span>
+          </button>
         )}
 
         {tab === 'customers' && (
@@ -137,6 +150,9 @@ export function Khata({ lang }: { lang: Lang }) {
                   />
                   <span aria-hidden="true">🔔</span>
                 </label>
+                <button class="icon-btn edit" aria-label={`${t.editCustomer} ${c.name}`} onClick={() => setForm({ type: 'customer', id: c.id })}>
+                  ✏️
+                </button>
                 {c.balance > 0 && !c.remindersOff && (
                   <button
                     class="icon-btn call"
@@ -152,20 +168,51 @@ export function Khata({ lang }: { lang: Lang }) {
         )}
 
         {tab === 'stock' && (
-          <div class="card">
-            <ItemRows ids={s.items.map((i) => i.id)} lang={lang} />
-          </div>
+          <ul class="rows card">
+            {s.items.map((it) => {
+              const low = it.flaggedLow || it.stock <= it.lowAt
+              return (
+                <li key={it.id} class="row">
+                  <button class="row-link" onClick={() => setForm({ type: 'item', id: it.id })}>
+                    <span class="item-icon" aria-hidden="true">
+                      {it.icon}
+                    </span>
+                    <span class="row-name">
+                      {itemName(it, lang)}
+                      <small class="muted">
+                        {rs(it.price)}/{unitLabel(lang, it.unit)}
+                      </small>
+                    </span>
+                    <span class="row-amt">
+                      {fmt(it.stock)} {unitLabel(lang, it.unit)}
+                    </span>
+                    {low && <span class="badge low">{t.low}</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </div>
 
       <button
         class="fab"
-        aria-label={t.addEntry}
-        onClick={() => (editor.value = { kind: tab === 'stock' ? 'stock' : undefined })}
+        aria-label={tab === 'customers' ? t.addCustomer : tab === 'stock' ? t.addItem : t.addEntry}
+        onClick={() =>
+          tab === 'customers'
+            ? setForm({ type: 'customer' })
+            : tab === 'stock'
+              ? setForm({ type: 'item' })
+              : (editor.value = {})
+        }
       >
         <span aria-hidden="true">+</span>
-        <span class="fab-label">{t.addEntry}</span>
+        <span class="fab-label">{tab === 'customers' ? t.addCustomer : tab === 'stock' ? t.addItem : t.addEntry}</span>
       </button>
+
+      {form?.type === 'customer' && <CustomerForm key={form.id ?? 'new'} lang={lang} customerId={form.id} onClose={() => setForm(null)} />}
+      {form?.type === 'item' && <ItemForm key={form.id ?? 'new'} lang={lang} itemId={form.id} onClose={() => setForm(null)} />}
+      {form?.type === 'shop' && <ShopForm lang={lang} onClose={() => setForm(null)} />}
     </main>
   )
 }
