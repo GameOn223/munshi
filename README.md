@@ -1,8 +1,19 @@
 # Munshi
 
-A voice-first bookkeeper for small shop owners in India. The owner taps one big button and talks, in Hindi, Gujarati, English or a mix of them, and Munshi keeps the khata: udhaar, payments, sales, expenses and stock. It reads every money entry back and only saves after the owner says yes.
+A voice-first bookkeeper for small shop owners in India. The owner taps one big button and talks, in any of 10 Indian languages or English, or a mix of them, and Munshi keeps the khata: udhaar, payments, sales, expenses and stock. It reads every money entry back and only saves after the owner says yes.
 
 Built for the Small business track of *India Runs on Voice* (Scaler x Wispr Flow).
+
+## Languages
+
+Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi, Odia and English: the languages Sarvam's voices speak. The owner picks one by tapping or saying its name. Chrome's speech recognition is used where it supports the language; otherwise the app records and Sarvam transcribes. Munshi's replies are written by the agent in the chosen language and script. Customer and item names match by sound across all these scripts, so "Ramesh" typed in English finds রমেশ, ரமேஷ் or રમેશ.
+
+## Built for owners, not tech people
+
+- Big type and buttons everywhere, every action has an icon and a label, and the selected tab is a clear maroon pill.
+- Home is one screen: Munshi's answer, four big action tiles, and a slim voice bar with the mic in the middle and typing and undo on either side.
+- Long answers stay readable: the dues card shows the top five and a "see all" button into the ledger.
+- The ledger has search (across scripts), period, sort and filters on every tab: entries by kind, date and amount; customers by most due, name, promise date, owes, promised or overdue; stock by low first, name or quantity.
 
 ## What you can say
 
